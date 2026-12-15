@@ -1,17 +1,58 @@
 "use client";
 import { signIn } from "next-auth/react";
-import { useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useState } from "react";
 
-export default function Login() {
+const DEFAULT_CALLBACK = "/dashboard";
+const CREDENTIALS_ERROR = "Email atau password salah.";
+
+// Hanya terima path relatif di situs ini ("/..."), tolak "//host" dan "/\host".
+function safeCallbackUrl(value) {
+  if (
+    typeof value === "string" &&
+    value.startsWith("/") &&
+    !value.startsWith("//") &&
+    !value.startsWith("/\\")
+  ) {
+    return value;
+  }
+  return DEFAULT_CALLBACK;
+}
+
+export default function LoginPage() {
+  // useSearchParams butuh Suspense boundary agar halaman bisa di-prerender.
+  return (
+    <Suspense fallback={null}>
+      <Login />
+    </Suspense>
+  );
+}
+
+function Login() {
+  const params = useSearchParams();
+  const callbackUrl = safeCallbackUrl(params.get("callbackUrl"));
   const [form, setForm] = useState({ email: "", password: "" });
+  const [error, setError] = useState(
+    params.get("error") === "CredentialsSignin" ? CREDENTIALS_ERROR : ""
+  );
+  const [loading, setLoading] = useState(false);
 
   const handleLogin = async (e) => {
     e.preventDefault();
-    await signIn("credentials", {
+    setError("");
+    setLoading(true);
+    const res = await signIn("credentials", {
       ...form,
-      redirect: true,
-      callbackUrl: "/",
+      redirect: false,
+      callbackUrl,
     });
+    if (!res || res.error) {
+      setError(CREDENTIALS_ERROR);
+      setLoading(false);
+      return;
+    }
+    // Navigasi penuh supaya halaman server membaca session yang baru.
+    window.location.assign(callbackUrl);
   };
 
   return (
@@ -38,15 +79,24 @@ export default function Login() {
           placeholder="Password"
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
-        <button type="submit" className="btn justify-center mt-2">
-          Login
+        {error && (
+          <p className="text-sm text-red-500 mt-2" role="alert">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          className="btn justify-center mt-2"
+          disabled={loading}
+        >
+          {loading ? "Memproses…" : "Login"}
         </button>
       </form>
 
       <button
         type="button"
         className="w-full mt-3 border border-gray-300 rounded-xl py-2.5 font-semibold hover:bg-gray-50"
-        onClick={() => signIn("google", { callbackUrl: "/dashboard" })}
+        onClick={() => signIn("google", { callbackUrl })}
       >
         Login with Google
       </button>
