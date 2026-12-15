@@ -9,6 +9,8 @@ const CREDENTIALS_ERROR = "Email atau password salah.";
 // Hanya terima tujuan di situs ini. Browser membuang tab/newline dan menganggap
 // "\" sama dengan "/", jadi "/\t/evil.com" bisa jadi "//evil.com". Karena itu
 // tolak karakter kontrol & backslash, lalu parse dan wajibkan origin yang sama.
+// Path hasil normalisasi juga bisa jadi "//host" ("/.//evil.com", "/%2e//evil.com"),
+// jadi tolak itu juga dan kembalikan URL absolut milik origin sendiri (url.href).
 function safeCallbackUrl(value) {
   if (
     typeof value !== "string" ||
@@ -22,7 +24,10 @@ function safeCallbackUrl(value) {
     const origin = window.location.origin;
     const url = new URL(value, origin);
     if (url.origin !== origin) return DEFAULT_CALLBACK;
-    return url.pathname + url.search + url.hash;
+    if (url.pathname.startsWith("//") || url.pathname.startsWith("/\\")) {
+      return DEFAULT_CALLBACK;
+    }
+    return url.href;
   } catch {
     return DEFAULT_CALLBACK;
   }
