@@ -21,8 +21,12 @@ export const authOptions = {
       async authorize(credentials) {
         if (!credentials?.email || !credentials?.password) return null;
 
+        // Samakan dengan register: email disimpan trim + huruf kecil.
+        const email = String(credentials.email).trim().toLowerCase();
+        if (!email) return null;
+
         const user = await prisma.user.findUnique({
-          where: { email: credentials.email },
+          where: { email },
         });
         if (!user || !user.password) return null;
 
