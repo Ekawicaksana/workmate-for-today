@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
-/* ---- Gaya dasar aplikasi (sebelumnya styles/global.css) ---- */
+/* ---- Gaya dasar aplikasi (sebelumnya styles/global.css) ----
+   Aturan elemen (html, body, a) ada di @layer base supaya class utility
+   Tailwind (mis. text-white pada <Link>) tetap menang. */
+@layer base {
 :root {
   --fg: #0f172a;
   --muted: #475569;
@@ -23,6 +26,10 @@ a {
   color: inherit;
   text-decoration: none;
 }
+}
+
+/* Class komponen lama: sengaja di luar layer supaya menang atas class Tailwind
+   bernama sama (container, grid, col-12). */
 
 .container {
   max-width: 980px;
