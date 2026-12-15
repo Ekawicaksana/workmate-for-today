@@ -1,10 +1,16 @@
 import { NextResponse } from "next/server";
-import { prisma } from "../../../../../../lib/db";
-import { getOrCreateUser } from "../../../../../../lib/session";
+import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
 
 export async function POST(_req, { params }) {
   try {
-    const user = await getOrCreateUser();
+    const user = await getCurrentUser();
+    if (!user) {
+      return NextResponse.json(
+        { error: "Silakan login dulu" },
+        { status: 401 }
+      );
+    }
     const id = params.id;
     const event = await prisma.event.findUnique({
       where: { id },

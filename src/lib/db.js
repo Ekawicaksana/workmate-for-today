@@ -1,5 +1,6 @@
-import { PrismaClient } from ".prisma/client";
+import { PrismaClient } from "@prisma/client";
 
+// Satu-satunya tempat membuat PrismaClient. Import lewat `@/lib/db`.
 const globalForPrisma = globalThis;
 
 export const prisma = globalForPrisma.prisma || new PrismaClient();

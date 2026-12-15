@@ -1,7 +1,7 @@
 "use client";
 
+import Link from "next/link";
 import { useSession } from "next-auth/react";
-import CreateButton from "./CreateButton";
 
 export default function Header() {
   const { data: session } = useSession();
@@ -24,15 +24,13 @@ export default function Header() {
         <button className="border px-4 py-2 rounded hover:bg-gray-100 text-sm font-medium">
           Location
         </button>
-        <div>
-          <link href="/dashboard/events/new" />
-          <button
-            className="bg-black text-white rounded-full w-8 h-8 flex items-center justify-center text-lg hover:opacity-90"
-            aria-label="Create"
-          >
-            +
-          </button>
-        </div>
+        <Link
+          href="/events/new"
+          className="bg-black text-white rounded-full w-8 h-8 flex items-center justify-center text-lg hover:opacity-90"
+          aria-label="Buat sesi baru"
+        >
+          +
+        </Link>
       </div>
     </div>
   );

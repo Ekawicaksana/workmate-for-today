@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { prisma } from "../../lib/db";
-import EventCard from "../../components/EventCard";
+import { prisma } from "@/lib/db";
+import EventCard from "@/components/EventCard";
 
 export const dynamic = "force-dynamic";
 
