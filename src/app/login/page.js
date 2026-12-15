@@ -6,17 +6,26 @@ import { Suspense, useState } from "react";
 const DEFAULT_CALLBACK = "/dashboard";
 const CREDENTIALS_ERROR = "Email atau password salah.";
 
-// Hanya terima path relatif di situs ini ("/..."), tolak "//host" dan "/\host".
+// Hanya terima tujuan di situs ini. Browser membuang tab/newline dan menganggap
+// "\" sama dengan "/", jadi "/\t/evil.com" bisa jadi "//evil.com". Karena itu
+// tolak karakter kontrol & backslash, lalu parse dan wajibkan origin yang sama.
 function safeCallbackUrl(value) {
   if (
-    typeof value === "string" &&
-    value.startsWith("/") &&
-    !value.startsWith("//") &&
-    !value.startsWith("/\\")
+    typeof value !== "string" ||
+    !value.startsWith("/") ||
+    /[\x00-\x1F\x7F\\]/.test(value) ||
+    typeof window === "undefined"
   ) {
-    return value;
+    return DEFAULT_CALLBACK;
   }
-  return DEFAULT_CALLBACK;
+  try {
+    const origin = window.location.origin;
+    const url = new URL(value, origin);
+    if (url.origin !== origin) return DEFAULT_CALLBACK;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return DEFAULT_CALLBACK;
+  }
 }
 
 export default function LoginPage() {
