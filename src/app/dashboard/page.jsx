@@ -1,17 +1,13 @@
-import Header from "./components/Header";
 import Stats from "./components/Stats";
 import NearbySessions from "./components/NearbySessions";
 import UserCalendar from "./components/Calendar";
-import CreateButton from "./components/CreateButton";
-import LocationButton from "./components/LocationButton";
-import { getServerSession } from "next-auth";
-import { authOptions } from "../api/auth/[...nextauth]/route";
+import { getCurrentUser } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 export default async function DashboardPage() {
-  const session = await getServerSession(authOptions);
+  const user = await getCurrentUser();
 
-  if (!session) {
+  if (!user) {
     redirect("/login");
   }
 

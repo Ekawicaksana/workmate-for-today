@@ -1,7 +1,5 @@
-import { PrismaClient } from "@prisma/client";
 import { randomBytes } from "crypto";
-
-const prisma = new PrismaClient();
+import { prisma } from "@/lib/db";
 
 export async function POST(req) {
   const { email } = await req.json();

@@ -1,7 +1,17 @@
 "use client";
-import { useState, useSearchParams, useRouter } from "next/navigation";
+import { Suspense, useState } from "react";
+import { useSearchParams, useRouter } from "next/navigation";
 
-export default function ResetPassword() {
+export default function ResetPasswordPage() {
+  // useSearchParams butuh Suspense boundary agar halaman bisa di-prerender.
+  return (
+    <Suspense fallback={null}>
+      <ResetPassword />
+    </Suspense>
+  );
+}
+
+function ResetPassword() {
   const [newPassword, setNewPassword] = useState("");
   const [msg, setMsg] = useState("");
   const params = useSearchParams();

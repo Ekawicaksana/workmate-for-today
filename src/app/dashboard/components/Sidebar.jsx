@@ -10,10 +10,26 @@ export default function Sidebar({ className = "" }) {
     >
       <div>
         <nav className="flex flex-col space-y-4 text-gray-700">
-          <Link href="/dashboard/session">Your Session</Link>
-          <Link href="/dashboard/group-chat">Group Chat</Link>
-          <Link href="/dashboard/history">Session History</Link>
-          <Link href="/dashboard/profile">Profile</Link>
+          <Link href="/dashboard">Your Session</Link>
+          <span
+            className="text-gray-400 cursor-not-allowed"
+            aria-disabled="true"
+          >
+            Group Chat{" "}
+            <span className="ml-1 text-xs bg-gray-200 rounded px-1.5 py-0.5">
+              Segera
+            </span>
+          </span>
+          <Link href="/history">Session History</Link>
+          <span
+            className="text-gray-400 cursor-not-allowed"
+            aria-disabled="true"
+          >
+            Profile{" "}
+            <span className="ml-1 text-xs bg-gray-200 rounded px-1.5 py-0.5">
+              Segera
+            </span>
+          </span>
         </nav>
       </div>
       <button
