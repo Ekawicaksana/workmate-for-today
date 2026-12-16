@@ -1,14 +1,12 @@
 import Link from "next/link";
-import { prisma } from "@/lib/db";
+import { listUpcomingEvents } from "@/lib/events";
 import EventCard from "@/components/EventCard";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const events = await prisma.event.findMany({
-    orderBy: { date: "asc" },
-    include: { participants: true },
-  });
+  // Hanya sesi yang belum selesai, urut dari waktu mulai terdekat (maks 50).
+  const events = await listUpcomingEvents();
   return (
     <>
       <section className="hero">
@@ -16,7 +14,7 @@ export default async function Home() {
         <p>
           Umumkan WFC/WFA, ajak teman, dan bangun ritme kerja bareng komunitas.
         </p>
-        <Link className="btn" href="/login">
+        <Link className="btn" href="/events/new">
           + Buat WFC/WFA
         </Link>
       </section>

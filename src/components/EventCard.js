@@ -3,7 +3,7 @@ import Link from "next/link";
 export default function EventCard({ event }) {
   const d = new Date(event.date);
   const dateStr = d.toLocaleString();
-  const current = event.participants?.length || 0;
+  const current = event.participantCount ?? event.participants?.length ?? 0;
   return (
     <div className="card">
       <div
