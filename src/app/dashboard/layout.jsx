@@ -10,7 +10,7 @@ export default function DashboardLayout({ children }) {
           <Sidebar className="w-72 h-full bg-white border-r border-l-black rounded-l-xl shadow-md" />
           <div className="flex flex-col flex-1 min-h-full p-10">
             <Header />
-            <main className="flex-1 flex flex-col items-center justify-start gap-8">
+            <main className="flex-1 min-h-0 overflow-y-auto flex flex-col items-center justify-start gap-8">
               {children}
             </main>
           </div>
