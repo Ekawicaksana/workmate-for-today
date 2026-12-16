@@ -26,8 +26,8 @@ function ResetPassword() {
       body: JSON.stringify({ token, newPassword }),
     });
 
-    const text = await res.text();
-    setMsg(text);
+    const data = await res.json().catch(() => ({}));
+    setMsg(data.message || data.error || "Terjadi kesalahan, coba lagi");
 
     if (res.ok) {
       setTimeout(() => router.push("/login"), 1500);
