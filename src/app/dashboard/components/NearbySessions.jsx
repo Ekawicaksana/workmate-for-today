@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
-
-// Catatan: .grid/.card/.btn lama di globals.css ada di luar @layer (mis. .grid = 12 kolom),
-// jadi utility yang bentrok pakai akhiran ! Tailwind v4.
+import BadgeSesi, { badgePeran, badgeWaktu } from "@/components/sesi/BadgeSesi";
+import WaktuSesi from "@/components/sesi/WaktuSesi";
+import { formatDurasi } from "@/components/sesi/waktu";
 
 // Event dari tombol Location di Header → cari ulang.
 export const REFRESH_EVENT = "workmate:refresh-location";
@@ -27,7 +27,7 @@ const GEO_ERRORS = {
 };
 
 const btnRetry =
-  "btn bg-white! text-sky-700! border! border-sky-500! min-h-11 hover:bg-sky-50! focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
+  "btn bg-white text-sky-700 border border-sky-500 min-h-11 hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
 const btnPrimary = "btn w-full justify-center min-h-11 md:w-auto";
 const linkAll = "text-sm font-medium text-sky-700 underline underline-offset-2";
 const errorBox = "rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800";
@@ -40,53 +40,22 @@ function formatDistance(km) {
   return `${fmtNumber(km)} km`;
 }
 
-function formatDuration(minutes) {
-  return `${fmtNumber(minutes / 60)} jam`;
-}
-
-function formatTimeRange(date, durationMinutes) {
-  const d = new Date(date);
-  const end = new Date(d.getTime() + durationMinutes * 60000);
-  const dayOpts = { weekday: "short", day: "numeric", month: "short", year: "numeric" };
-  const tgl = (x) => x.toLocaleDateString("id-ID", dayOpts);
-  const jam = (x) => x.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-  if (d.toDateString() === end.toDateString()) return `${tgl(d)} · ${jam(d)}–${jam(end)}`;
-  return `${tgl(d)} · ${jam(d)} – ${tgl(end)} ${jam(end)}`;
-}
-
-function Badge({ tone, children }) {
-  const tones = {
-    sky: "bg-sky-100 text-sky-800",
-    emerald: "bg-emerald-100 text-emerald-800",
-    slate: "bg-slate-200 text-slate-700",
-    amber: "bg-amber-100 text-amber-800",
-  };
-  return (
-    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tones[tone]}`}>
-      {children}
-    </span>
-  );
-}
-
 function SessionCard({ s }) {
-  let main = null;
-  if (s.isHost) main = <Badge tone="sky">Sesi kamu</Badge>;
-  else if (s.alreadyJoined) main = <Badge tone="emerald">Kamu sudah join ✓</Badge>;
-  else if (s.isFull) main = <Badge tone="slate">Penuh</Badge>;
-  const ongoing = new Date(s.date).getTime() <= Date.now();
+  // Daftar ini hanya berisi sesi yang belum selesai, jadi badge waktu = "berlangsung" atau tidak ada.
+  const waktu = badgeWaktu(s);
 
   return (
     <li
-      className="card relative flex flex-col gap-2 transition hover:border-sky-300! hover:shadow-md! has-[:focus-visible]:ring-2! has-[:focus-visible]:ring-sky-500! has-[:focus-visible]:border-sky-500!"
+      className="card relative flex flex-col gap-2 transition hover:border-sky-300 hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-500 has-[:focus-visible]:border-sky-500"
       data-testid="session-card"
     >
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-base font-semibold text-slate-900 line-clamp-2">{s.title}</h3>
-        {main}
+        <BadgeSesi jenis={badgePeran(s)} />
       </div>
-      {ongoing && (
+      {waktu && (
         <div>
-          <Badge tone="amber">Sedang berlangsung</Badge>
+          <BadgeSesi jenis={waktu} />
         </div>
       )}
       <p className="flex items-start gap-1.5 text-sm text-slate-600 min-w-0">
@@ -96,7 +65,7 @@ function SessionCard({ s }) {
       <p className="flex items-start gap-1.5 text-sm text-slate-600">
         <span aria-hidden="true">🗓</span>
         <span>
-          {formatTimeRange(s.date, s.durationMinutes)} ({formatDuration(s.durationMinutes)})
+          <WaktuSesi date={s.date} durationMinutes={s.durationMinutes} /> ({formatDurasi(s.durationMinutes)})
         </span>
       </p>
       <div className="flex flex-wrap gap-2">
@@ -300,7 +269,7 @@ export default function NearbySessions() {
           <span className="inline-block animate-spin motion-reduce:animate-none">⟳</span>
           Mencari sesi di sekitarmu…
         </p>
-        <ul role="list" aria-busy="true" className="mt-4 grid grid-cols-1! gap-4 md:grid-cols-2!">
+        <ul role="list" aria-busy="true" className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-2">
           <Skeleton />
           <Skeleton />
           <Skeleton />
@@ -377,7 +346,7 @@ export default function NearbySessions() {
         <ul
           role="list"
           aria-busy={hasOld ? "true" : "false"}
-          className={`mt-4 grid grid-cols-1! gap-4 md:grid-cols-2! ${hasOld ? "opacity-60" : ""}`}
+          className={`mt-4 grid grid-cols-1 gap-4 md:grid-cols-2 ${hasOld ? "opacity-60" : ""}`}
         >
           {shown.map((s) => (
             <SessionCard key={s.id} s={s} />

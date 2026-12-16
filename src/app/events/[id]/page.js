@@ -3,12 +3,15 @@ import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
+import BadgeSesi, { badgePeran, badgeWaktu } from "@/components/sesi/BadgeSesi";
+import WaktuSesi from "@/components/sesi/WaktuSesi";
+import { formatDurasi } from "@/components/sesi/waktu";
 
-// Kelas bersama. Akhiran `!` dipakai karena .btn/.card di globals.css ada di luar @layer.
+// Kelas bersama halaman ini.
 const PRIMARY_BTN =
-  "btn w-full justify-center items-center gap-2 min-h-11 focus-visible:outline-none focus-visible:ring-2! focus-visible:ring-sky-500! focus-visible:ring-offset-2! disabled:bg-slate-300! disabled:text-slate-600! disabled:cursor-not-allowed! aria-disabled:bg-slate-300! aria-disabled:text-slate-600! aria-disabled:cursor-not-allowed!";
+  "btn w-full justify-center items-center gap-2 min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed aria-disabled:bg-slate-300 aria-disabled:text-slate-600 aria-disabled:cursor-not-allowed";
 const SECONDARY_BTN =
-  "btn justify-center bg-white! text-sky-700! border! border-sky-500! min-h-11 hover:bg-sky-50! focus-visible:outline-none focus-visible:ring-2! focus-visible:ring-sky-500! focus-visible:ring-offset-2!";
+  "btn justify-center bg-white text-sky-700 border border-sky-500 min-h-11 hover:bg-sky-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2";
 const BACK_LINK =
   "inline-flex items-center gap-1 min-h-11 text-sm font-medium text-sky-700 hover:underline rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
 const ERROR_BOX = "rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800 focus:outline-none";
@@ -23,36 +26,6 @@ const MSG = {
   alreadyJoined: "Kamu sudah bergabung di sesi ini.",
   noName: "Pengguna Workmate",
 };
-
-// ---------- format ----------
-const jam = (x) => x.toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
-
-function formatWaktu(date, durationMinutes) {
-  const mulai = new Date(date);
-  const selesai = new Date(mulai.getTime() + durationMinutes * 60000);
-  const tgl = mulai.toLocaleDateString("id-ID", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-  const hariSama = mulai.toDateString() === selesai.toDateString();
-  const rentang = hariSama
-    ? `${jam(mulai)}–${jam(selesai)}`
-    : `${jam(mulai)} – ${selesai.toLocaleDateString("id-ID", {
-        weekday: "short",
-        day: "numeric",
-        month: "short",
-      })} ${jam(selesai)}`;
-  const durasi =
-    new Intl.NumberFormat("id-ID", { maximumFractionDigits: 1 }).format(durationMinutes / 60) + " jam";
-  return { tgl, rentang, durasi };
-}
-
-function formatJoined(joinedAt) {
-  const d = new Date(joinedAt);
-  return `${d.toLocaleDateString("id-ID", { day: "numeric", month: "short" })}, ${jam(d)}`;
-}
 
 function initials(name) {
   if (!name || !name.trim()) return "?";
@@ -78,20 +51,6 @@ function pickAction(ev, authStatus) {
 }
 
 // ---------- komponen kecil ----------
-function Badge({ tone, children }) {
-  const tones = {
-    sky: "bg-sky-100 text-sky-800",
-    emerald: "bg-emerald-100 text-emerald-800",
-    slate: "bg-slate-200 text-slate-700",
-    amber: "bg-amber-100 text-amber-800",
-  };
-  return (
-    <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${tones[tone]}`}>
-      {children}
-    </span>
-  );
-}
-
 function Avatar({ name, image }) {
   const [broken, setBroken] = useState(false);
   if (image && !broken) {
@@ -136,7 +95,7 @@ function Skeleton() {
       <div aria-hidden="true" className="flex flex-col gap-4 animate-pulse motion-reduce:animate-none">
         <div className={`${bar} w-40`} />
         <div className="h-8 w-3/4 rounded bg-slate-200" />
-        <div className="grid grid-cols-1! gap-6! md:grid-cols-[minmax(0,1fr)_300px]!">
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_300px]">
           <div className="card flex flex-col gap-3">
             <div className={`${bar} w-2/3`} />
             <div className={`${bar} w-1/2`} />
@@ -369,9 +328,7 @@ function EventDetail() {
 
   // ---------- S4 ----------
   const ev = event;
-  const { tgl, rentang, durasi } = formatWaktu(ev.date, ev.durationMinutes);
   const action = pickAction(ev, authStatus);
-  const started = new Date(ev.date) <= new Date();
   const sisa = Math.max(0, ev.maxParticipants - ev.participantCount);
   const pct = Math.min(100, Math.round((ev.participantCount / ev.maxParticipants) * 100));
   const hostName = ev.createdBy?.name || MSG.noName;
@@ -381,18 +338,10 @@ function EventDetail() {
   const others = ev.participants.filter((p) => p.id !== ev.createdBy?.id);
   const peopleList = host ? [{ ...host, isHost: true }, ...others] : others;
 
-  const timeBadge = ev.hasEnded ? (
-    <Badge tone="slate">Selesai</Badge>
-  ) : started ? (
-    <Badge tone="amber">Sedang berlangsung</Badge>
-  ) : null;
-  const roleBadge = ev.isHost ? (
-    <Badge tone="sky">Sesi kamu</Badge>
-  ) : ev.alreadyJoined ? (
-    <Badge tone="emerald">Kamu sudah join ✓</Badge>
-  ) : ev.isFull ? (
-    <Badge tone="slate">Penuh</Badge>
-  ) : null;
+  const jenisWaktu = badgeWaktu(ev);
+  const jenisPeran = badgePeran(ev);
+  const timeBadge = jenisWaktu ? <BadgeSesi jenis={jenisWaktu} /> : null;
+  const roleBadge = jenisPeran ? <BadgeSesi jenis={jenisPeran} /> : null;
 
   const successShown = joinMsg?.kind === "success";
 
@@ -526,11 +475,10 @@ function EventDetail() {
           <dt className="sr-only">Waktu</dt>
           <span aria-hidden="true">🗓</span>
           <dd className="min-w-0">
-            <time dateTime={new Date(ev.date).toISOString()} className="block font-semibold text-slate-900">
-              {tgl}
-            </time>
+            <WaktuSesi date={ev.date} format="tanggalPanjang" className="block font-semibold text-slate-900" />
             <span>
-              {rentang} · {durasi}
+              <WaktuSesi date={ev.date} durationMinutes={ev.durationMinutes} format="rentangJam" /> ·{" "}
+              {formatDurasi(ev.durationMinutes)}
             </span>
           </dd>
         </div>
@@ -642,7 +590,7 @@ function EventDetail() {
       </div>
 
       {/* Satu grid: mobile urut info → aksi → background → peserta; desktop aksi di kolom kanan. */}
-      <div className="grid grid-cols-1! gap-6! md:grid-cols-[minmax(0,1fr)_300px]! md:grid-rows-[auto_auto_1fr] md:items-start">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[auto_auto_1fr] md:items-start">
         <div className="min-w-0 md:col-start-1 md:row-start-1">{infoCard}</div>
         <div className="min-w-0 md:sticky md:top-4 md:col-start-2 md:row-start-1 md:row-span-3">{actionCard}</div>
 
@@ -658,7 +606,7 @@ function EventDetail() {
             <h2 className="text-lg font-semibold text-slate-900">
               Peserta ({ev.participantCount}/{ev.maxParticipants})
             </h2>
-            <ul role="list" className="mt-3 grid grid-cols-1! gap-2! sm:grid-cols-2!">
+            <ul role="list" className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
               {peopleList.map((p) => (
                 <li key={p.id} className="flex min-w-0 items-center gap-3 rounded-xl px-2 py-2">
                   <Avatar name={p.name} image={p.image} />
@@ -671,7 +619,7 @@ function EventDetail() {
                         </span>
                       )}
                     </div>
-                    {!p.isHost && <p className={HELP}>Bergabung {formatJoined(p.joinedAt)}</p>}
+                    {!p.isHost && <p className={HELP}>Bergabung <WaktuSesi date={p.joinedAt} format="bergabung" /></p>}
                   </div>
                 </li>
               ))}

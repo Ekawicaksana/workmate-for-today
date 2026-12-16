@@ -1,27 +1,17 @@
 import Link from "next/link";
-import WaktuSesi from "./WaktuSesi";
+import BadgeSesi, { badgePeran, badgeWaktu } from "@/components/sesi/BadgeSesi";
+import WaktuSesi from "@/components/sesi/WaktuSesi";
 
 // Kartu riwayat: pola kartu Task 3 (stretched link, ring fokus di kartu).
 // Versi minimal di scope Task 5, tanpa jarak/durasi.
 
-const TONES = {
-  slate: "bg-slate-200 text-slate-700",
-  amber: "bg-amber-100 text-amber-800",
-};
-
-function badgeFor(s, now) {
-  if (s.hasEnded) return { tone: "slate", text: "Selesai" };
-  if (new Date(s.date).getTime() <= now.getTime()) return { tone: "amber", text: "Sedang berlangsung" };
-  if (s.participantCount >= s.maxParticipants) return { tone: "slate", text: "Penuh" };
-  return null;
-}
-
 export default function HistoryCard({ session: s, now }) {
-  const badge = badgeFor(s, now);
+  // Satu badge saja: status waktu dulu, lalu Penuh. Riwayat tidak menampilkan badge host/sudah join.
+  const badge = badgeWaktu(s, now) || badgePeran({ isFull: s.participantCount >= s.maxParticipants });
   const ended = s.hasEnded;
   return (
     <li
-      className={`card relative flex min-w-0 flex-col gap-2 transition hover:border-sky-300! hover:shadow-md! has-[:focus-visible]:ring-2! has-[:focus-visible]:ring-sky-500! has-[:focus-visible]:border-sky-500! ${ended ? "bg-slate-50!" : ""}`}
+      className={`card relative flex min-w-0 flex-col gap-2 transition hover:border-sky-300 hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-500 has-[:focus-visible]:border-sky-500 ${ended ? "bg-slate-50" : ""}`}
     >
       <div className="flex min-w-0 items-start justify-between gap-2">
         <h4
@@ -29,11 +19,7 @@ export default function HistoryCard({ session: s, now }) {
         >
           {s.title}
         </h4>
-        {badge && (
-          <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ${TONES[badge.tone]}`}>
-            {badge.text}
-          </span>
-        )}
+        <BadgeSesi jenis={badge} />
       </div>
       <p className="flex min-w-0 items-start gap-1.5 text-sm text-slate-600">
         <span aria-hidden="true">📍</span>

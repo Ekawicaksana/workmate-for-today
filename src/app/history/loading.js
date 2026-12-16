@@ -14,7 +14,7 @@ export default function HistoryLoading() {
       {[0, 1].map((blok) => (
         <div key={blok} aria-hidden="true" className="flex flex-col gap-4">
           <div className="h-6 w-56 rounded bg-slate-200 animate-pulse motion-reduce:animate-none" />
-          <div className="grid grid-cols-1! gap-4! md:grid-cols-2!">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {[0, 1].map((k) => (
               <div key={k} className="card flex flex-col gap-3 animate-pulse motion-reduce:animate-none">
                 <div className={`${bar} w-3/4`} />
