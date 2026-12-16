@@ -3,7 +3,7 @@ import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { LINK, SUCCESS_BOX, withCallback } from "@/components/akun";
+import { ERROR_BOX, LINK, SUCCESS_BOX, withCallback } from "@/components/akun";
 
 const DEFAULT_CALLBACK = "/dashboard";
 const CREDENTIALS_ERROR = "Email atau kata sandi salah.";
@@ -104,7 +104,7 @@ function Login() {
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
         {error && (
-          <p className="text-sm text-red-500 mt-2" role="alert">
+          <p className={`${ERROR_BOX} mt-2`} role="alert">
             {error}
           </p>
         )}

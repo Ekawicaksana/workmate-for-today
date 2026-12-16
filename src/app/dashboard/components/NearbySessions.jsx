@@ -35,7 +35,7 @@ const btnRetry =
   "btn bg-white text-sky-700 border border-sky-500 min-h-11 hover:bg-sky-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
 const btnPrimary = "btn w-full justify-center min-h-11 md:w-auto";
 const linkAll =
-  "inline-flex min-h-11 items-center text-sm font-medium text-sky-700 underline underline-offset-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
+  "inline-flex min-h-11 items-center gap-1 text-sm font-medium text-sky-700 underline underline-offset-2 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500";
 const errorBox = "mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800";
 const waitBox = "mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900";
 

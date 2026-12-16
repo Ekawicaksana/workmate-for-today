@@ -292,7 +292,7 @@ function EventDetail() {
   };
 
   const backHref = loggedIn ? "/dashboard" : "/";
-  const backText = loggedIn ? "Kembali ke dashboard" : "Lihat semua sesi";
+  const backText = loggedIn ? "Kembali ke sesi terdekat" : "Lihat semua sesi";
   const loginHref = `/login?callbackUrl=${encodeURIComponent(`/events/${id}`)}`;
 
   // ---------- S1 ----------

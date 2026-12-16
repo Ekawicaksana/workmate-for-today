@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { ERROR_BOX, LINK, withCallback } from "@/components/akun";
+import AlertUlang from "@/components/sesi/AlertUlang";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_SANDI = 8;
@@ -41,6 +42,8 @@ function Register() {
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState("");
+  // R6: kunci per kirim supaya pesan yang sama diumumkan ulang.
+  const [kirim, setKirim] = useState(0);
   const [loading, setLoading] = useState(false);
   const emailRef = useRef(null);
   const passwordRef = useRef(null);
@@ -62,6 +65,7 @@ function Register() {
     if (err.password) return passwordRef.current?.focus();
 
     setLoading(true);
+    setKirim((k) => k + 1);
     try {
       const res = await fetch("/api/register", {
         method: "POST",
@@ -88,12 +92,10 @@ function Register() {
   return (
     <div className="card max-w-sm mx-auto mt-12">
       <h1 className="text-xl font-bold mb-4">Daftar</h1>
-      {serverError && (
-        <p role="alert" className={`${ERROR_BOX} mb-4`}>
-          <span aria-hidden="true">⚠ </span>
-          {serverError}
-        </p>
-      )}
+      <AlertUlang tampil={!!serverError} kunci={kirim} className={`${ERROR_BOX} mb-4`}>
+        <span aria-hidden="true">⚠ </span>
+        {serverError}
+      </AlertUlang>
       <form onSubmit={handleSubmit} noValidate className="stack">
         <div>
           <label className="label" htmlFor="email">

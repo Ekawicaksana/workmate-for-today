@@ -20,6 +20,7 @@ export function namaDepan(user) {
 }
 
 const LINKS = [
+  { href: "/dashboard", teks: "Sesi terdekat", teksPanel: "Sesi terdekat" },
   { href: "/events/new", teks: "Buat sesi", teksPanel: "+ Buat sesi" },
   { href: "/history", teks: "Riwayat", teksPanel: "Riwayat" },
 ];
@@ -141,7 +142,7 @@ export default function Navbar() {
           </>
         )}
 
-        {status === "unauthenticated" && (
+        {status === "unauthenticated" && pathname !== "/login" && (
           <Link href="/login" className={primary}>
             Masuk
           </Link>

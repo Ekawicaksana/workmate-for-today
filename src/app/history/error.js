@@ -3,15 +3,12 @@ import { startTransition, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import AlertUlang, { CatatanCobaLagi } from "@/components/sesi/AlertUlang";
 import { H1, SECONDARY_BTN, WRAPPER } from "./components/classes";
-
-// Jam "Coba lagi" terakhir. Komponen error dipasang ulang tiap kali gagal lagi,
-// jadi disimpan di luar komponen (D8: baris "Dicoba lagi pukul …").
-let jamCobaTerakhir = null;
+import { ambilJamCoba, simpanJamCoba } from "./components/jamCobaLagi";
 
 // S3: query riwayat gagal. Pesan teknis tidak ditampilkan.
 export default function HistoryError({ error, reset }) {
   const router = useRouter();
-  const [jam] = useState(() => jamCobaTerakhir);
+  const [jam] = useState(ambilJamCoba);
 
   useEffect(() => {
     console.error("Riwayat sesi gagal dimuat:", error?.digest || error?.message);
@@ -19,7 +16,7 @@ export default function HistoryError({ error, reset }) {
 
   // Server component perlu dirender ulang, jadi refresh lalu reset.
   const retry = () => {
-    jamCobaTerakhir = new Date();
+    simpanJamCoba(new Date());
     startTransition(() => {
       router.refresh();
       reset();

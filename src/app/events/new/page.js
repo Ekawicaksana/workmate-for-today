@@ -378,7 +378,7 @@ export default function CreateEventPage() {
         href="/dashboard"
         className="small inline-flex items-center gap-1 underline-offset-2 hover:text-slate-900 hover:underline"
       >
-        <span aria-hidden="true">←</span> Kembali ke dashboard
+        <span aria-hidden="true">←</span> Kembali ke sesi terdekat
       </Link>
 
       <h1 className="mt-4 text-2xl font-bold text-slate-900">Buat Sesi</h1>

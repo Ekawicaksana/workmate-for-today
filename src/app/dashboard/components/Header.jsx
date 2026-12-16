@@ -48,7 +48,7 @@ export default function Header() {
           <span aria-hidden="true">📍</span>
           {loc.busy ? "Mencari…" : "Perbarui lokasi"}
         </button>
-        <Link href="/events/new" className={`btn min-h-11 justify-center ${ring}`}>
+        <Link href="/events/new" className={`btn min-h-11 justify-center text-sm ${ring}`}>
           + Buat sesi
         </Link>
       </div>
