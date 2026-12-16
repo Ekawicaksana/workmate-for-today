@@ -36,13 +36,13 @@ function ResetPassword() {
 
   return (
     <form onSubmit={handleSubmit}>
-      <h2>Masukkan Password Baru</h2>
+      <h2>Buat kata sandi baru</h2>
       <input
         type="password"
-        placeholder="Password Baru"
+        placeholder="Kata sandi baru"
         onChange={(e) => setNewPassword(e.target.value)}
       />
-      <button type="submit">Reset Password</button>
+      <button type="submit">Simpan kata sandi</button>
       <p>{msg}</p>
     </form>
   );

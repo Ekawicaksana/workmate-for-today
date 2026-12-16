@@ -4,6 +4,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import AlertUlang, { CatatanCobaLagi } from "@/components/sesi/AlertUlang";
 
 // Spek: Shared/Workmate/design/task-2-buat-sesi.md
 const DURATIONS = [
@@ -22,7 +23,7 @@ const FIELD_LABELS = {
   date: "Waktu mulai",
   durationMinutes: "Durasi",
   maxParticipants: "Kapasitas",
-  desiredBackground: "Background yang dicari",
+  desiredBackground: "Latar belakang yang dicari",
   locationName: "Nama tempat",
   locationAddress: "Alamat",
   location: "Lokasi sesi",
@@ -160,6 +161,7 @@ export default function CreateEventPage() {
   // Lokasi: idle | loading | ok | denied | unavailable | timeout | unsupported
   const [geoStatus, setGeoStatus] = useState("idle");
   const [location, setLocation] = useState(null); // { latitude, longitude, accuracy }
+  const [geoCoba, setGeoCoba] = useState({ kunci: 0, jam: null }); // D8: percobaan ulang lokasi
 
   // Submit: idle | loading | success
   const [submitStatus, setSubmitStatus] = useState("idle");
@@ -252,6 +254,11 @@ export default function CreateEventPage() {
       },
       { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
     );
+  }
+
+  function retryLocation() {
+    setGeoCoba((c) => ({ kunci: c.kunci + 1, jam: new Date() }));
+    requestLocation();
   }
 
   function showErrors(next, other = []) {
@@ -369,12 +376,12 @@ export default function CreateEventPage() {
     <main className="mx-auto w-full max-w-xl px-4 py-6 md:py-10">
       <Link
         href="/dashboard"
-        className="small inline-flex items-center gap-1 underline-offset-2 hover:underline"
+        className="small inline-flex items-center gap-1 underline-offset-2 hover:text-slate-900 hover:underline"
       >
         <span aria-hidden="true">←</span> Kembali ke dashboard
       </Link>
 
-      <h1 className="mt-4 text-2xl font-bold text-slate-900">Buat Sesi WFC/WFA</h1>
+      <h1 className="mt-4 text-2xl font-bold text-slate-900">Buat Sesi</h1>
       <p className="small mt-1">Ajak orang kerja bareng di tempatmu sekarang.</p>
       <p className="small mb-6 mt-1">
         Tanda <span className="text-red-600">*</span> wajib diisi.
@@ -406,12 +413,12 @@ export default function CreateEventPage() {
           className="mb-4 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-800"
         >
           <span aria-hidden="true">⚠ </span>
-          Sesi login kamu sudah habis. Login lagi untuk melanjutkan.{" "}
+          Waktu masukmu sudah habis. Masuk lagi untuk melanjutkan.{" "}
           <Link
             href="/login?callbackUrl=/events/new"
             className="font-semibold underline underline-offset-2"
           >
-            Login
+            Masuk
           </Link>
         </div>
       )}
@@ -453,9 +460,9 @@ export default function CreateEventPage() {
         noValidate
         onSubmit={handleSubmit}
         aria-busy={busy ? "true" : undefined}
-        className="stack"
+        className="stack gap-6"
       >
-        <fieldset disabled={busy} className="card stack min-w-0">
+        <fieldset disabled={busy} className="card stack gap-4 min-w-0">
           <legend className="sr-only">Detail sesi</legend>
 
           <div>
@@ -473,7 +480,6 @@ export default function CreateEventPage() {
             <FieldError id="title-error" message={errors.title} />
           </div>
 
-          {/* Bukan class "grid": bentrok dengan .grid lama (12 kolom) di globals.css. */}
           <div className="flex flex-col gap-4 md:flex-row *:min-w-0 md:*:flex-1">
             <div>
               <label className="label" htmlFor="date">
@@ -530,7 +536,7 @@ export default function CreateEventPage() {
 
           <div>
             <label className="label" htmlFor="desiredBackground">
-              Background yang dicari (opsional)
+              Latar belakang yang dicari (opsional)
             </label>
             <input
               type="text"
@@ -542,7 +548,7 @@ export default function CreateEventPage() {
           </div>
         </fieldset>
 
-        <fieldset disabled={busy} className="card stack min-w-0">
+        <fieldset disabled={busy} className="card stack gap-4 min-w-0">
           <legend className="sr-only">Tempat</legend>
           <h2 className="text-base font-semibold text-slate-900">Tempat</h2>
 
@@ -575,7 +581,7 @@ export default function CreateEventPage() {
           </div>
 
           <div className="stack gap-2">
-            <p className="label" id="location-label">
+            <p className="label mb-0" id="location-label">
               Lokasi sesi
               <RequiredMark />
             </p>
@@ -643,26 +649,28 @@ export default function CreateEventPage() {
               )}
             </div>
 
-            {geoError && (
-              <div
-                role="alert"
-                className="rounded-xl bg-red-50 border border-red-200 p-3 text-sm text-red-800"
-              >
-                <p>
-                  <span aria-hidden="true">⚠ </span>
-                  {GEO_ERRORS[geoStatus]}
-                </p>
-                {canRetry && (
-                  <button
-                    type="button"
-                    onClick={requestLocation}
-                    className="mt-2 min-h-11 rounded-xl border border-red-300 bg-white px-4 py-2 font-semibold text-red-800 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-500"
-                  >
-                    Coba lagi
-                  </button>
-                )}
-              </div>
-            )}
+            {/* Satu wadah role="alert" yang selalu ada (D8); `.stack` gap dinetralkan saat kosong. */}
+            <AlertUlang
+              tampil={geoError}
+              kunci={`${geoStatus}-${geoCoba.kunci}`}
+              className="rounded-xl bg-red-50 border border-red-200 p-3 text-sm text-red-800"
+              classNameKosong="-mt-2"
+            >
+              <p>
+                <span aria-hidden="true">⚠ </span>
+                {GEO_ERRORS[geoStatus]}
+              </p>
+              <CatatanCobaLagi jam={geoCoba.jam} />
+              {canRetry && (
+                <button
+                  type="button"
+                  onClick={retryLocation}
+                  className="mt-2 min-h-11 rounded-xl border border-red-300 bg-white px-4 py-2 font-semibold text-red-800 hover:bg-red-100 focus:outline-none focus:ring-2 focus:ring-red-500"
+                >
+                  Coba lagi
+                </button>
+              )}
+            </AlertUlang>
 
             <FieldError id="location-error" message={errors.location} />
           </div>
@@ -674,7 +682,7 @@ export default function CreateEventPage() {
             disabled={submitDisabled}
             aria-busy={busy ? "true" : undefined}
             aria-describedby={!location ? "submit-help" : undefined}
-            className="btn w-full justify-center min-h-11 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed"
+            className="btn w-full justify-center py-3 min-h-11 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed"
           >
             {busy ? (
               <>

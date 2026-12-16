@@ -1,10 +1,12 @@
 "use client";
+import Link from "next/link";
 import { signIn } from "next-auth/react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
+import { LINK, SUCCESS_BOX, withCallback } from "@/components/akun";
 
 const DEFAULT_CALLBACK = "/dashboard";
-const CREDENTIALS_ERROR = "Email atau password salah.";
+const CREDENTIALS_ERROR = "Email atau kata sandi salah.";
 
 // Hanya terima tujuan di situs ini. Browser membuang tab/newline dan menganggap
 // "\" sama dengan "/", jadi "/\t/evil.com" bisa jadi "//evil.com". Karena itu
@@ -44,7 +46,9 @@ export default function LoginPage() {
 
 function Login() {
   const params = useSearchParams();
-  const callbackUrl = safeCallbackUrl(params.get("callbackUrl"));
+  const rawCallback = params.get("callbackUrl");
+  const callbackUrl = safeCallbackUrl(rawCallback);
+  const terdaftar = params.get("terdaftar") === "1";
   const [form, setForm] = useState({ email: "", password: "" });
   const [error, setError] = useState(
     params.get("error") === "CredentialsSignin" ? CREDENTIALS_ERROR : ""
@@ -71,7 +75,12 @@ function Login() {
 
   return (
     <div className="card max-w-sm mx-auto mt-12">
-      <h1 className="text-xl font-bold mb-4">Login</h1>
+      <h1 className="text-xl font-bold mb-4">Masuk</h1>
+      {terdaftar && (
+        <p role="status" className={`${SUCCESS_BOX} mb-4`}>
+          Akun berhasil dibuat. Silakan masuk.
+        </p>
+      )}
       <form onSubmit={handleLogin} className="stack">
         <label className="label" htmlFor="email">
           Email
@@ -79,18 +88,19 @@ function Login() {
         <input
           id="email"
           type="email"
+          autoComplete="email"
           className="input"
-          placeholder="Email"
+          placeholder="nama@email.com"
           onChange={(e) => setForm({ ...form, email: e.target.value })}
         />
         <label className="label" htmlFor="password">
-          Password
+          Kata sandi
         </label>
         <input
           id="password"
           type="password"
+          autoComplete="current-password"
           className="input"
-          placeholder="Password"
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
         {error && (
@@ -103,7 +113,7 @@ function Login() {
           className="btn justify-center mt-2"
           disabled={loading}
         >
-          {loading ? "Memproses…" : "Login"}
+          {loading ? "Memproses…" : "Masuk"}
         </button>
       </form>
 
@@ -112,8 +122,16 @@ function Login() {
         className="w-full mt-3 border border-gray-300 rounded-xl py-2.5 font-semibold hover:bg-gray-50"
         onClick={() => signIn("google", { callbackUrl })}
       >
-        Login with Google
+        Masuk dengan Google
       </button>
+
+      {/* Link "Lupa kata sandi?" belum ditampilkan: fitur kirim email reset belum ada (keputusan PM). */}
+      <p className="mt-4 text-center text-sm text-slate-600">
+        Belum punya akun?{" "}
+        <Link href={withCallback("/register", rawCallback)} className={LINK}>
+          Daftar
+        </Link>
+      </p>
     </div>
   );
 }

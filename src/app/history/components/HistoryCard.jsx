@@ -1,5 +1,5 @@
 import Link from "next/link";
-import BadgeSesi, { badgePeran, badgeWaktu } from "@/components/sesi/BadgeSesi";
+import { BarisBadge, badgePeran, badgeWaktu } from "@/components/sesi/BadgeSesi";
 import WaktuSesi from "@/components/sesi/WaktuSesi";
 
 // Kartu riwayat: pola kartu Task 3 (stretched link, ring fokus di kartu).
@@ -13,14 +13,12 @@ export default function HistoryCard({ session: s, now }) {
     <li
       className={`card relative flex min-w-0 flex-col gap-2 transition hover:border-sky-300 hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-500 has-[:focus-visible]:border-sky-500 ${ended ? "bg-slate-50" : ""}`}
     >
-      <div className="flex min-w-0 items-start justify-between gap-2">
-        <h4
-          className={`min-w-0 text-base font-semibold line-clamp-2 break-words ${ended ? "text-slate-700" : "text-slate-900"}`}
-        >
-          {s.title}
-        </h4>
-        <BadgeSesi jenis={badge} />
-      </div>
+      <h4
+        className={`min-w-0 text-base font-semibold line-clamp-2 break-words ${ended ? "text-slate-700" : "text-slate-900"}`}
+      >
+        {s.title}
+      </h4>
+      <BarisBadge jenis={[badge]} />
       <p className="flex min-w-0 items-start gap-1.5 text-sm text-slate-600">
         <span aria-hidden="true">📍</span>
         <span className="truncate">{s.locationName}</span>

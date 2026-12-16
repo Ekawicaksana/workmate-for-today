@@ -30,11 +30,10 @@ a {
 
 /* Class komponen lama ada di @layer components, jadi utility Tailwind
    (disabled:, border-red-500, grid-cols-1, dll.) menang tanpa akhiran `!`.
-   Utility Tailwind yang namanya sama dengan class lama tidak dibuat, supaya
-   tidak menimpa class lama: `container` (max-width per breakpoint) dan
-   `col-6`/`col-12` (grid-column: 6/12, bukan span). Utility `grid` tetap
-   dibuat; isinya hanya display:grid, sama dengan .grid lama. */
-@source not inline("container col-6 col-12");
+   Utility Tailwind `container` tidak dibuat supaya tidak menimpa .container lama
+   (max-width per breakpoint). .grid/.col-* lama (12 kolom) sudah dihapus (I19-2):
+   class `grid` sekarang hanya display:grid, jadi selalu pasangkan grid-cols-*. */
+@source not inline("container");
 
 @layer components {
 .container {
@@ -64,20 +63,6 @@ a {
   box-shadow: 0 1px 0 rgba(0, 0, 0, 0.02);
 }
 
-.grid {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 16px;
-}
-
-.col-6 {
-  grid-column: span 6;
-}
-
-.col-12 {
-  grid-column: span 12;
-}
-
 .input,
 .select,
 .textarea {
@@ -100,28 +85,6 @@ a {
   display: flex;
   flex-direction: column;
   gap: 8px;
-}
-
-.navbar {
-  background: white;
-  border-bottom: 1px solid #e2e8f0;
-  position: sticky;
-  top: 0;
-  z-index: 10;
-}
-
-.navbar-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  max-width: 980px;
-  margin: 0 auto;
-  padding: 12px 24px;
-}
-
-.nav-links {
-  display: flex;
-  gap: 12px;
 }
 
 .hero {

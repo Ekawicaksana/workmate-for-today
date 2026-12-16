@@ -111,7 +111,7 @@ export default async function HistoryPage() {
         <>
           <Section
             id="riwayat-host"
-            title="Sesi yang Kamu Host"
+            title="Sesi yang Kamu Buat"
             items={hosted}
             now={now}
             empty={{ text: "Kamu belum pernah membuat sesi.", link: "Buat sesi", href: "/events/new" }}

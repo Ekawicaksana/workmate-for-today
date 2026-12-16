@@ -2,12 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { useSession } from "next-auth/react";
+import { useZonaWaktu } from "@/components/sesi/WaktuSesi";
+import { formatTanggal } from "@/components/sesi/waktu";
 import { REFRESH_EVENT, STATE_EVENT } from "./NearbySessions";
 
+const ring = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2";
+
+// Header dashboard (D4): judul + tanggal id-ID, tombol Perbarui lokasi dan Buat sesi (44 px).
 export default function Header() {
-  const { data: session } = useSession();
-  const userName = session?.user?.name || "";
+  const tz = useZonaWaktu();
   const [loc, setLoc] = useState({ busy: false, unsupported: false });
 
   useEffect(() => {
@@ -16,12 +19,7 @@ export default function Header() {
     return () => window.removeEventListener(STATE_EVENT, onState);
   }, []);
 
-  const currentDate = new Date().toLocaleDateString("en-GB", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
+  const hariIni = formatTanggal(new Date(), "panjang", tz);
 
   const onLocation = () => {
     window.dispatchEvent(new Event(REFRESH_EVENT));
@@ -32,28 +30,26 @@ export default function Header() {
   };
 
   return (
-    <div className="flex justify-between items-center px-8 py-6 border-b-4 border-blue-300 bg-blue-50 shadow-md">
+    <div className="flex flex-col gap-4 border-b border-slate-200 pb-4 md:flex-row md:items-end md:justify-between">
       <div>
-        <h1 className="text-2xl font-bold mb-1">Hello, {userName}</h1>
-        <p className="text-base text-gray-600">{currentDate}</p>
+        <h1 className="text-2xl font-bold text-slate-900">Kerja bareng hari ini</h1>
+        {/* Tanggal server (Asia/Jakarta) bisa beda detik/zona dengan perangkat; diperbarui setelah hidrasi. */}
+        <p className="text-sm text-slate-600" suppressHydrationWarning>
+          {hariIni}
+        </p>
       </div>
-      <div className="flex items-center space-x-4">
+      <div className="grid grid-cols-2 gap-2 md:flex md:gap-3">
         <button
           type="button"
           onClick={onLocation}
           disabled={loc.busy || loc.unsupported}
-          aria-label={loc.busy ? "Mencari… sesi di sekitarmu" : "Location: cari ulang sesi di sekitarmu"}
-          className="inline-flex items-center gap-1.5 min-h-11 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium hover:bg-slate-100 disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+          className={`inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-slate-300 bg-white px-4 text-center text-sm font-semibold leading-tight text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 ${ring}`}
         >
           <span aria-hidden="true">📍</span>
-          {loc.busy ? "Mencari…" : "Location"}
+          {loc.busy ? "Mencari…" : "Perbarui lokasi"}
         </button>
-        <Link
-          href="/events/new"
-          className="bg-black text-white rounded-full w-8 h-8 flex items-center justify-center text-lg hover:opacity-90"
-          aria-label="Buat sesi baru"
-        >
-          +
+        <Link href="/events/new" className={`btn min-h-11 justify-center ${ring}`}>
+          + Buat sesi
         </Link>
       </div>
     </div>
