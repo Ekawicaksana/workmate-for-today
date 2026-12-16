@@ -205,10 +205,10 @@ export default function CreateEventPage() {
   }
 
   function handleBlur(e) {
-    // Fokus pindah ke tombol submit: jangan validasi di sini. Pesan error yang
-    // muncul menggeser tombol di antara mousedown dan mouseup sehingga klik hilang;
-    // submit memvalidasi semua field.
-    if (e.relatedTarget?.type === "submit") return;
+    // Fokus pindah ke tombol (submit, "Pakai lokasi saya sekarang", "Coba lagi", dll.):
+    // jangan validasi di sini. Pesan error yang muncul menggeser tombol di antara
+    // mousedown dan mouseup sehingga klik hilang. Submit tetap memvalidasi semua field.
+    if (e.relatedTarget?.tagName === "BUTTON") return;
     const { name } = e.target;
     const msg = validateField(name, form, location);
     setErrors((prev) => {
@@ -353,10 +353,12 @@ export default function CreateEventPage() {
       "aria-invalid": errors[name] ? "true" : undefined,
       "aria-describedby": describedBy || undefined,
       "aria-required": required ? "true" : undefined,
+      // `!` (important): .input/.select lama di globals.css ada di luar @layer,
+      // jadi warna border-nya mengalahkan utility Tailwind biasa.
       className: `${base} min-h-11 focus:outline-none focus:ring-2 ${
         errors[name]
-          ? "border-red-500 focus:ring-red-500"
-          : "focus:ring-sky-500 focus:border-sky-500"
+          ? "border-red-500! focus:ring-red-500"
+          : "focus:ring-sky-500 focus:border-sky-500!"
       }`,
     };
   }
@@ -635,7 +637,7 @@ export default function CreateEventPage() {
                     type="button"
                     id="locate-btn"
                     onClick={requestLocation}
-                    className="mt-1 font-semibold underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded"
+                    className="mt-1 min-h-11 inline-flex items-center font-semibold underline underline-offset-2 focus:outline-none focus:ring-2 focus:ring-sky-500 rounded"
                   >
                     Perbarui lokasi
                   </button>
@@ -674,7 +676,7 @@ export default function CreateEventPage() {
             disabled={submitDisabled}
             aria-busy={busy ? "true" : undefined}
             aria-describedby={!location ? "submit-help" : undefined}
-            className="btn w-full justify-center py-3 min-h-11 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed"
+            className="btn w-full justify-center py-3 min-h-11 disabled:bg-slate-300! disabled:text-slate-600! disabled:cursor-not-allowed!"
           >
             {busy ? (
               <>
