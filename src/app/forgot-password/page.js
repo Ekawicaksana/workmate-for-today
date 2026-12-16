@@ -11,7 +11,8 @@ export default function ForgotPassword() {
       method: "POST",
       body: JSON.stringify({ email }),
     });
-    setMsg(await res.text());
+    const data = await res.json().catch(() => ({}));
+    setMsg(data.message || data.error || "Terjadi kesalahan, coba lagi");
   }
 
   return (

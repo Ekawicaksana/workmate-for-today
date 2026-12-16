@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import bcrypt from "bcrypt";
 import { prisma } from "@/lib/db";
+import { PASSWORD_MIN_MESSAGE, isValidPassword } from "@/lib/password";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -26,9 +27,9 @@ export async function POST(req) {
       { status: 400 }
     );
   }
-  if (password.length < 8) {
+  if (!isValidPassword(password)) {
     return NextResponse.json(
-      { error: "Password minimal 8 karakter" },
+      { error: PASSWORD_MIN_MESSAGE },
       { status: 400 }
     );
   }
@@ -41,11 +42,26 @@ export async function POST(req) {
     );
   }
 
-  const hashed = await bcrypt.hash(password, 10);
-  const user = await prisma.user.create({
-    data: { email, name, password: hashed },
-    select: { id: true, email: true, name: true },
-  });
-
-  return NextResponse.json(user, { status: 201 });
+  try {
+    const hashed = await bcrypt.hash(password, 10);
+    const user = await prisma.user.create({
+      data: { email, name, password: hashed },
+      select: { id: true, email: true, name: true },
+    });
+    return NextResponse.json(user, { status: 201 });
+  } catch (err) {
+    // B-5: dua register bersamaan dengan email sama lolos cek di atas;
+    // yang kalah kena unique constraint (P2002).
+    if (err?.code === "P2002") {
+      return NextResponse.json(
+        { error: "Email sudah terdaftar" },
+        { status: 400 }
+      );
+    }
+    console.error("POST /api/register gagal", err?.code ?? err?.name);
+    return NextResponse.json(
+      { error: "Terjadi kesalahan di server" },
+      { status: 500 }
+    );
+  }
 }

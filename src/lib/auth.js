@@ -76,12 +76,19 @@ export const authOptions = {
 
 /**
  * User yang sedang login, atau null.
+ * Data diambil ulang dari DB: kalau user di token sudah dihapus, hasilnya null
+ * (JWT masih valid secara kriptografi, tapi akunnya sudah tidak ada).
  * @returns {Promise<{ id: string, name: string | null, email: string | null, image: string | null } | null>}
  */
 export async function getCurrentUser() {
   const session = await getServerSession(authOptions);
-  const user = session?.user;
-  if (!user?.id) return null;
+  const id = session?.user?.id;
+  if (!id) return null;
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { id: true, name: true, email: true, image: true },
+  });
+  if (!user) return null;
   return {
     id: user.id,
     name: user.name ?? null,
