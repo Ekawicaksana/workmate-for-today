@@ -1,54 +1,92 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/db";
+import { getCurrentUser } from "@/lib/auth";
+import { hasEventEnded, notEndedRoughWhere } from "@/lib/events";
+import {
+  NEARBY_LIMIT,
+  NEARBY_RADIUS_KM,
+  boundingBoxWhere,
+  haversineKm,
+  isCoordinate,
+} from "@/lib/geo";
 
-function haversineDistance(lat1, lon1, lat2, lon2) {
-  const toRad = (x) => (x * Math.PI) / 180;
-  const R = 6371; // Radius bumi dalam km
+export const dynamic = "force-dynamic";
 
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
+// POST /api/events/nearby — publik. Sesi belum selesai dalam radius, urut jarak.
 export async function POST(req) {
-  const { latitude, longitude } = await req.json();
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: "Body harus JSON" }, { status: 400 });
+  }
 
-  const events = await prisma.event.findMany({
-    include: {
-      participants: true,
-    },
-  });
+  const { latitude, longitude } = body && typeof body === "object" ? body : {};
+  const fields = {};
+  if (!isCoordinate(latitude, -90, 90)) fields.latitude = "Latitude harus angka -90 sampai 90.";
+  if (!isCoordinate(longitude, -180, 180)) fields.longitude = "Longitude harus angka -180 sampai 180.";
+  if (Object.keys(fields).length) {
+    return NextResponse.json({ error: "Koordinat tidak valid", fields }, { status: 400 });
+  }
 
-  const nearbyEvents = events
-    .map((event) => {
-      const distance = haversineDistance(
-        latitude,
-        longitude,
-        event.latitude,
-        event.longitude
-      );
+  try {
+    const now = new Date();
+    const user = await getCurrentUser();
 
-      const alreadyJoined = session
-        ? event.participants.some((p) => p.userId === session.user.id)
-        : false;
+    const candidates = await prisma.event.findMany({
+      where: {
+        AND: [boundingBoxWhere(latitude, longitude, NEARBY_RADIUS_KM), notEndedRoughWhere(now)],
+      },
+      select: {
+        id: true,
+        title: true,
+        locationName: true,
+        date: true,
+        durationMinutes: true,
+        latitude: true,
+        longitude: true,
+        maxParticipants: true,
+        createdById: true,
+        _count: { select: { participants: true } },
+      },
+    });
 
+    const nearby = candidates
+      .filter((e) => !hasEventEnded(e, now))
+      .map((e) => ({ e, distance: haversineKm(latitude, longitude, e.latitude, e.longitude) }))
+      .filter(({ distance }) => distance <= NEARBY_RADIUS_KM)
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, NEARBY_LIMIT);
+
+    let joinedIds = new Set();
+    if (user && nearby.length) {
+      const joins = await prisma.participation.findMany({
+        where: { userId: user.id, eventId: { in: nearby.map(({ e }) => e.id) } },
+        select: { eventId: true },
+      });
+      joinedIds = new Set(joins.map((j) => j.eventId));
+    }
+
+    const sessions = nearby.map(({ e, distance }) => {
+      const participantCount = e._count.participants;
       return {
-        id: event.id,
-        title: event.title,
-        location: event.locationName,
-        date: event.date,
-        distance,
-        alreadyJoined,
+        id: e.id,
+        title: e.title,
+        locationName: e.locationName,
+        date: e.date,
+        durationMinutes: e.durationMinutes,
+        distanceKm: Math.round(distance * 10) / 10,
+        participantCount,
+        maxParticipants: e.maxParticipants,
+        isFull: participantCount >= e.maxParticipants,
+        alreadyJoined: joinedIds.has(e.id),
+        isHost: !!user && e.createdById === user.id,
       };
-    })
-    .filter((event) => event.distance <= 50)
-    .sort((a, b) => a.distance - b.distance);
+    });
 
-  return NextResponse.json(nearbyEvents);
+    return NextResponse.json({ radiusKm: NEARBY_RADIUS_KM, sessions });
+  } catch (err) {
+    console.error("POST /api/events/nearby gagal:", err);
+    return NextResponse.json({ error: "Terjadi kesalahan di server" }, { status: 500 });
+  }
 }
