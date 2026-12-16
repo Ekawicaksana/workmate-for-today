@@ -12,10 +12,10 @@ export default async function DashboardPage() {
   }
 
   return (
-    <div>
+    <div className="w-full">
+      <NearbySessions />
       <Stats />
       <UserCalendar />
-      <NearbySessions />
     </div>
   );
 }

@@ -46,6 +46,9 @@ model Event {
   createdById       String
   createdBy         User            @relation("UserEvents", fields: [createdById], references: [id])
   participants      Participation[]
+
+  @@index([latitude, longitude])
+  @@index([date])
 }
 
 model Participation {
