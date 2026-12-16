@@ -77,7 +77,7 @@ function SessionCard({ s }) {
 
   return (
     <li
-      className="card relative flex flex-col gap-2 transition hover:border-sky-300! hover:shadow-md has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-sky-500"
+      className="card relative flex flex-col gap-2 transition hover:border-sky-300! hover:shadow-md! has-[:focus-visible]:ring-2! has-[:focus-visible]:ring-sky-500! has-[:focus-visible]:border-sky-500!"
       data-testid="session-card"
     >
       <div className="flex items-start justify-between gap-2">
@@ -115,7 +115,7 @@ function SessionCard({ s }) {
       <Link
         href={`/events/${s.id}`}
         aria-label={`Detail Activity: ${s.title}`}
-        className="self-end inline-flex items-center gap-1 min-h-11 text-sm font-semibold text-sky-700 hover:underline after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
+        className="self-end inline-flex items-center gap-1 min-h-11 text-sm font-semibold text-sky-700 hover:underline focus-visible:underline after:absolute after:inset-0 after:content-[''] focus-visible:outline-none"
       >
         Detail Activity <span aria-hidden="true">→</span>
       </Link>
@@ -175,7 +175,7 @@ export default function NearbySessions() {
       );
     } catch {
       setPhase("serverError");
-      setStatus("Sesi terdekat gagal dimuat.");
+      setStatus("");
     } finally {
       busyRef.current = false;
     }
@@ -203,7 +203,8 @@ export default function NearbySessions() {
           const kind = err?.code === 1 ? "denied" : err?.code === 3 ? "timeout" : "unavailable";
           setGeoError(kind);
           setPhase("geoError");
-          setStatus(GEO_ERRORS[kind].text);
+          // Pesan error diumumkan oleh role="alert"; status dikosongkan supaya tidak dobel.
+          setStatus("");
         },
         fresh ? { ...GPS_OPTIONS, maximumAge: 0 } : GPS_OPTIONS,
       );
@@ -322,7 +323,7 @@ export default function NearbySessions() {
             Coba lagi
           </button>
           <Link href="/" className={linkAll}>
-            Lihat semua sesi →
+            Lihat semua sesi <span aria-hidden="true">→</span>
           </Link>
         </div>
       </div>
@@ -334,7 +335,7 @@ export default function NearbySessions() {
           <span aria-hidden="true">⚠ </span>Browser kamu tidak mendukung lokasi.
         </p>
         <Link href="/" className={linkAll}>
-          Lihat semua sesi →
+          Lihat semua sesi <span aria-hidden="true">→</span>
         </Link>
       </div>
     );
