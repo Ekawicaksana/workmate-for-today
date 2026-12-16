@@ -353,12 +353,10 @@ export default function CreateEventPage() {
       "aria-invalid": errors[name] ? "true" : undefined,
       "aria-describedby": describedBy || undefined,
       "aria-required": required ? "true" : undefined,
-      // `!` (important): .input/.select lama di globals.css ada di luar @layer,
-      // jadi warna border-nya mengalahkan utility Tailwind biasa.
       className: `${base} min-h-11 focus:outline-none focus:ring-2 ${
         errors[name]
-          ? "border-red-500! focus:ring-red-500"
-          : "focus:ring-sky-500 focus:border-sky-500!"
+          ? "border-red-500 focus:ring-red-500"
+          : "focus:ring-sky-500 focus:border-sky-500"
       }`,
     };
   }
@@ -371,7 +369,7 @@ export default function CreateEventPage() {
     <main className="mx-auto w-full max-w-xl px-4 py-6 md:py-10">
       <Link
         href="/dashboard"
-        className="small inline-flex items-center gap-1 hover:text-slate-900 underline-offset-2 hover:underline"
+        className="small inline-flex items-center gap-1 underline-offset-2 hover:underline"
       >
         <span aria-hidden="true">←</span> Kembali ke dashboard
       </Link>
@@ -455,9 +453,9 @@ export default function CreateEventPage() {
         noValidate
         onSubmit={handleSubmit}
         aria-busy={busy ? "true" : undefined}
-        className="stack gap-6"
+        className="stack"
       >
-        <fieldset disabled={busy} className="card stack gap-4 min-w-0">
+        <fieldset disabled={busy} className="card stack min-w-0">
           <legend className="sr-only">Detail sesi</legend>
 
           <div>
@@ -544,7 +542,7 @@ export default function CreateEventPage() {
           </div>
         </fieldset>
 
-        <fieldset disabled={busy} className="card stack gap-4 min-w-0">
+        <fieldset disabled={busy} className="card stack min-w-0">
           <legend className="sr-only">Tempat</legend>
           <h2 className="text-base font-semibold text-slate-900">Tempat</h2>
 
@@ -577,7 +575,7 @@ export default function CreateEventPage() {
           </div>
 
           <div className="stack gap-2">
-            <p className="label mb-0" id="location-label">
+            <p className="label" id="location-label">
               Lokasi sesi
               <RequiredMark />
             </p>
@@ -676,7 +674,7 @@ export default function CreateEventPage() {
             disabled={submitDisabled}
             aria-busy={busy ? "true" : undefined}
             aria-describedby={!location ? "submit-help" : undefined}
-            className="btn w-full justify-center py-3 min-h-11 disabled:bg-slate-300! disabled:text-slate-600! disabled:cursor-not-allowed!"
+            className="btn w-full justify-center min-h-11 disabled:bg-slate-300 disabled:text-slate-600 disabled:cursor-not-allowed"
           >
             {busy ? (
               <>

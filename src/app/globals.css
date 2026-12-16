@@ -28,9 +28,15 @@ a {
 }
 }
 
-/* Class komponen lama: sengaja di luar layer supaya menang atas class Tailwind
-   bernama sama (container, grid, col-12). */
+/* Class komponen lama ada di @layer components, jadi utility Tailwind
+   (disabled:, border-red-500, grid-cols-1, dll.) menang tanpa akhiran `!`.
+   Utility Tailwind yang namanya sama dengan class lama tidak dibuat, supaya
+   tidak menimpa class lama: `container` (max-width per breakpoint) dan
+   `col-6`/`col-12` (grid-column: 6/12, bukan span). Utility `grid` tetap
+   dibuat; isinya hanya display:grid, sama dengan .grid lama. */
+@source not inline("container col-6 col-12");
 
+@layer components {
 .container {
   max-width: 980px;
   margin: 0 auto;
@@ -136,4 +142,5 @@ a {
 .small {
   font-size: 12px;
   color: var(--muted);
+}
 }
