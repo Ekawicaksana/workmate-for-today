@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { prisma } from "@/lib/db";
 import { createResetToken } from "@/lib/reset-token";
 
@@ -20,23 +20,23 @@ export async function POST(req) {
     return NextResponse.json({ error: "Email wajib diisi" }, { status: 400 });
   }
 
-  try {
-    // Token mentah (createResetToken().token) hanya untuk link di email.
-    const { tokenHash, expires } = createResetToken();
-    // updateMany: tidak error kalau email tidak ada, jadi alurnya sama.
-    await prisma.user.updateMany({
-      where: { email },
-      data: { resetToken: tokenHash, resetExpires: expires },
-    });
-    // TODO: kirim email berisi /reset-password?token=<token mentah>.
-    // Jangan pernah log link atau token.
-  } catch (err) {
-    console.error("POST /api/forgot-password gagal", err?.code ?? err?.name);
-    return NextResponse.json(
-      { error: "Terjadi kesalahan di server" },
-      { status: 500 }
-    );
-  }
+  // B18-1: kerja DB dijalankan setelah respons terkirim (after), jadi waktu
+  // respons sama untuk email terdaftar atau tidak. Error hanya dicatat.
+  after(async () => {
+    try {
+      // Token mentah (createResetToken().token) hanya untuk link di email.
+      const { tokenHash, expires } = createResetToken();
+      // updateMany: tidak error kalau email tidak ada.
+      await prisma.user.updateMany({
+        where: { email },
+        data: { resetToken: tokenHash, resetExpires: expires },
+      });
+      // TODO: kirim email berisi /reset-password?token=<token mentah>.
+      // Jangan pernah log link atau token.
+    } catch (err) {
+      console.error("POST /api/forgot-password gagal", err?.code ?? err?.name);
+    }
+  });
 
   return NextResponse.json({ message: GENERIC_MESSAGE });
 }

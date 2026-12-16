@@ -8,6 +8,8 @@ const nextConfig = {
   // Actions, dan default Next.js hanya menerima origin yang sama.
   async headers() {
     return [
+      // B18-2: session NextAuth berisi id, nama, email.
+      { source: "/api/auth/session", headers: PRIVATE_NO_STORE },
       { source: "/api/users/me/:path*", headers: PRIVATE_NO_STORE },
       { source: "/api/events/:id", headers: PRIVATE_NO_STORE },
       { source: "/api/events/:id/join", headers: PRIVATE_NO_STORE },

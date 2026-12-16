@@ -45,7 +45,13 @@ try {
   ok(r1.status === 200 && r2.status === r1.status && b1 === b2, "forgot: status + body identik (terdaftar vs tidak)", b1);
   const r3 = await post("/api/forgot-password", { email: `  ${u.email.toUpperCase()} ` });
   ok(r3.status === 200 && (await r3.text()) === b1, "forgot: email huruf besar/spasi tetap seragam");
-  let row = await prisma.user.findUnique({ where: { email: u.email } });
+  // Token ditulis setelah respons terkirim (after), tunggu sebentar.
+  let row;
+  for (let i = 0; i < 40; i++) {
+    row = await prisma.user.findUnique({ where: { email: u.email } });
+    if (row.resetToken) break;
+    await new Promise((res) => setTimeout(res, 50));
+  }
   ok(/^[0-9a-f]{64}$/.test(row.resetToken || ""), "DB: resetToken tersimpan (64 hex SHA-256)");
   const ttl = row.resetExpires.getTime() - Date.now();
   ok(ttl > 55 * 60e3 && ttl <= 60 * 60e3, "DB: masa berlaku ±1 jam", `${Math.round(ttl / 60e3)} menit`);
@@ -146,6 +152,35 @@ try {
   r = await fetch(B + "/api/auth/providers");
   j = await r.json();
   ok(r.status === 200 && !!j.google && !!j.credentials, "provider google + credentials masih ada");
+  r = await fetch(B + "/api/auth/csrf");
+  const gcsrf = (await r.json()).csrfToken;
+  const gck = (r.headers.getSetCookie?.() || []).map((c) => c.split(";")[0]).join("; ");
+  r = await fetch(B + "/api/auth/signin/google", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded", cookie: gck }, body: new URLSearchParams({ csrfToken: gcsrf, callbackUrl: "/dashboard" }) });
+  ok(r.status === 302 && (r.headers.get("location") || "").startsWith("https://accounts.google.com/"), "POST signin/google → 302 ke Google");
+
+  // ---------- 7. B18-2: /api/auth/session private, no-store; NextAuth tetap jalan
+  const S = await login(host.email, host.password);
+  r = await fetch(B + "/api/auth/session", { headers: { cookie: S.cookie } });
+  j = await r.json();
+  ok(r.status === 200 && j?.user?.id === S.id && NS(r), "session login: data user + Cache-Control", cc(r));
+  r = await fetch(B + "/api/auth/session");
+  ok(r.status === 200 && NS(r), "session anonim juga Cache-Control", cc(r));
+  r = await fetch(B + "/api/auth/csrf", { headers: { cookie: S.cookie } });
+  const csrf2 = (await r.json()).csrfToken;
+  const ck2 = S.cookie + "; " + (r.headers.getSetCookie?.() || []).map((c) => c.split(";")[0]).join("; ");
+  r = await fetch(B + "/api/auth/signout", { method: "POST", redirect: "manual", headers: { "Content-Type": "application/x-www-form-urlencoded", cookie: ck2 }, body: new URLSearchParams({ csrfToken: csrf2, json: "true" }) });
+  const cleared = (r.headers.getSetCookie?.() || []).some((c) => /session-token=;/.test(c) || (/session-token=/.test(c) && /Max-Age=0|Expires=Thu, 01 Jan 1970/i.test(c)));
+  ok([200, 302].includes(r.status) && cleared, "signOut: cookie session dihapus", String(r.status));
+
+  // ---------- 8. B18-1: waktu respons forgot sama untuk email terdaftar / tidak
+  const N = 80;
+  const time = async (email) => { const s0 = performance.now(); const x = await post("/api/forgot-password", { email }); await x.text(); return performance.now() - s0; };
+  for (let i = 0; i < 10; i++) { await time(u.email); await time(`warm${i}${t}@contoh.com`); }
+  const reg = [], unreg = [];
+  for (let i = 0; i < N; i++) { reg.push(await time(u.email)); unreg.push(await time(`acak${i}${t}@contoh.com`)); }
+  const med = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+  const mr = med(reg), mu = med(unreg);
+  ok(Math.abs(mr - mu) < 2 && Math.max(mr, mu) / Math.min(mr, mu) < 1.5, `waktu forgot setara (median ${N} sampel)`, `terdaftar ${mr.toFixed(1)} ms vs tidak ${mu.toFixed(1)} ms`);
 } catch (e) {
   fail++; console.log("ERROR", e);
 } finally {
