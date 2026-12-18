@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getUserHistory } from "@/lib/history";
 import HistoryCard from "./components/HistoryCard";
+import { ResetJamCoba } from "./components/jamCobaLagi";
 import { BACK_LINK, H1, INLINE_LINK, LIST, PRIMARY_BTN, SECONDARY_BTN, WRAPPER } from "./components/classes";
 
 export const dynamic = "force-dynamic";
@@ -83,9 +84,10 @@ export default async function HistoryPage() {
 
   return (
     <div className={WRAPPER}>
+      <ResetJamCoba />
       <div>
         <Link href="/dashboard" className={BACK_LINK}>
-          <span aria-hidden="true">←</span> Kembali ke dashboard
+          <span aria-hidden="true">←</span> Kembali ke sesi terdekat
         </Link>
         <h1 className={H1}>Riwayat Sesi</h1>
         <p className="mt-1 text-sm text-slate-600">Sesi yang kamu buat dan kamu ikuti.</p>
@@ -111,7 +113,7 @@ export default async function HistoryPage() {
         <>
           <Section
             id="riwayat-host"
-            title="Sesi yang Kamu Host"
+            title="Sesi yang Kamu Buat"
             items={hosted}
             now={now}
             empty={{ text: "Kamu belum pernah membuat sesi.", link: "Buat sesi", href: "/events/new" }}
