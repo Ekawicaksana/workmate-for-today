@@ -17,7 +17,7 @@ export default function ForgotPassword() {
 
   return (
     <form onSubmit={handleSubmit}>
-      <h2>Lupa Password?</h2>
+      <h2>Lupa kata sandi?</h2>
       <input
         placeholder="Masukkan email"
         onChange={(e) => setEmail(e.target.value)}

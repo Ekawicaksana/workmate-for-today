@@ -6,6 +6,7 @@ import { useSession } from "next-auth/react";
 import BadgeSesi, { badgePeran, badgeWaktu } from "@/components/sesi/BadgeSesi";
 import WaktuSesi from "@/components/sesi/WaktuSesi";
 import { formatDurasi } from "@/components/sesi/waktu";
+import AlertUlang, { CatatanCobaLagi } from "@/components/sesi/AlertUlang";
 
 // Kelas bersama halaman ini.
 const PRIMARY_BTN =
@@ -134,6 +135,9 @@ function EventDetail() {
   const [joinMsg, setJoinMsg] = useState(null);
   const [showBanner, setShowBanner] = useState(false);
   const [copyState, setCopyState] = useState("idle"); // idle | copied | failed
+  // D8: jam "Coba lagi" terakhir untuk S3 dan untuk percobaan gabung ke-2 dst.
+  const [jamCobaMuat, setJamCobaMuat] = useState(null);
+  const joinCount = useRef(0);
 
   const h1Ref = useRef(null);
   const msgRef = useRef(null);
@@ -151,6 +155,8 @@ function EventDetail() {
       try {
         const res = await fetch(`/api/events/${encodeURIComponent(id)}`, { cache: "no-store" });
         if (res.status === 404) {
+          // Baca body supaya request no-store tidak tertahan "pending" (I18-2).
+          await res.json().catch(() => null);
           setEvent(null);
           setStatus("notfound");
           return null;
@@ -200,6 +206,7 @@ function EventDetail() {
   // Judul tab diatur generateMetadata di layout.js (server).
 
   const retry = async () => {
+    setJamCobaMuat(new Date());
     focusH1Next.current = true;
     const data = await load();
     if (!data) focusH1Next.current = false;
@@ -224,12 +231,13 @@ function EventDetail() {
 
   const showMsg = (msg) => {
     msgKey.current += 1;
-    setJoinMsg({ ...msg, key: msgKey.current });
+    setJoinMsg({ ...msg, key: msgKey.current, jam: joinCount.current > 1 ? new Date() : null });
   };
 
   const join = async () => {
     if (joiningRef.current) return;
     joiningRef.current = true;
+    joinCount.current += 1;
     setJoining(true);
     setJoinMsg(null);
     try {
@@ -252,7 +260,7 @@ function EventDetail() {
         return;
       }
       if (res.status === 401) {
-        showMsg({ kind: "error", text: body.error || "Silakan login dulu", login: true });
+        showMsg({ kind: "error", text: body.error || "Silakan masuk dulu", login: true });
         return;
       }
       if (res.status === 404) {
@@ -284,7 +292,7 @@ function EventDetail() {
   };
 
   const backHref = loggedIn ? "/dashboard" : "/";
-  const backText = loggedIn ? "Kembali ke dashboard" : "Lihat semua sesi";
+  const backText = loggedIn ? "Kembali ke sesi terdekat" : "Lihat semua sesi";
   const loginHref = `/login?callbackUrl=${encodeURIComponent(`/events/${id}`)}`;
 
   // ---------- S1 ----------
@@ -316,12 +324,15 @@ function EventDetail() {
   if (status === "error" || !event) {
     return (
       <div className="mx-auto w-full max-w-4xl">
-        <div role="alert" className={`${ERROR_BOX} flex flex-col items-start gap-3`}>
-          <p>{MSG.loadFailed}</p>
+        <AlertUlang tampil kunci={jamCobaMuat?.getTime() ?? 0} className={`${ERROR_BOX} flex flex-col items-start gap-3`}>
+          <div>
+            <p>{MSG.loadFailed}</p>
+            <CatatanCobaLagi jam={jamCobaMuat} />
+          </div>
           <button type="button" onClick={retry} className={SECONDARY_BTN}>
             Coba lagi
           </button>
-        </div>
+        </AlertUlang>
       </div>
     );
   }
@@ -353,7 +364,7 @@ function EventDetail() {
         return (
           <>
             <p className="flex items-center gap-2 rounded-xl border border-sky-200 bg-sky-50 px-4 py-3 text-sm font-semibold text-sky-800">
-              <span aria-hidden="true">✓</span> Kamu host sesi ini
+              <span aria-hidden="true">✓</span> Kamu penyelenggara sesi ini
             </p>
             <p className={HELP}>Bagikan link halaman ini supaya orang lain bisa bergabung.</p>
           </>
@@ -395,9 +406,9 @@ function EventDetail() {
         return (
           <>
             <Link href={loginHref} className={PRIMARY_BTN}>
-              Login untuk bergabung
+              Masuk untuk bergabung
             </Link>
-            <p className={HELP}>Gratis. Kamu akan kembali ke halaman ini setelah login.</p>
+            <p className={HELP}>Gratis. Kamu akan kembali ke halaman ini setelah masuk.</p>
           </>
         );
       default:
@@ -417,11 +428,26 @@ function EventDetail() {
                 "Gabung Sesi"
               )}
             </button>
-            <p className={HELP}>Host dan peserta lain akan melihat nama dan fotomu.</p>
+            <p className={HELP}>Penyelenggara dan peserta lain akan melihat nama dan fotomu.</p>
           </>
         );
     }
   })();
+
+  const errorIsi = joinMsg?.kind === "error" && (
+    <>
+      <p>{joinMsg.text}</p>
+      <CatatanCobaLagi jam={joinMsg.jam} />
+      {joinMsg.login && (
+        <Link
+          href={loginHref}
+          className="mt-2 inline-flex min-h-11 items-center font-semibold text-red-800 underline rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
+        >
+          Masuk lagi
+        </Link>
+      )}
+    </>
+  );
 
   // Satu pesan = satu cara diumumkan: fokus (tanpa role) atau role, tidak dua-duanya.
   const messageBlock = joinMsg && (() => {
@@ -447,26 +473,25 @@ function EventDetail() {
         </div>
       );
     }
+    // Error tanpa fokus diumumkan lewat wadah role="alert" yang selalu ada (errorAlert, D8).
+    if (!joinMsg.focus) return null;
     return (
-      <div
-        key={joinMsg.key}
-        {...focusProps}
-        role={joinMsg.focus ? undefined : "alert"}
-        className={ERROR_BOX}
-        data-join-msg="error"
-      >
-        <p>{joinMsg.text}</p>
-        {joinMsg.login && (
-          <Link
-            href={loginHref}
-            className="mt-2 inline-flex min-h-11 items-center font-semibold text-red-800 underline rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500"
-          >
-            Login lagi
-          </Link>
-        )}
+      <div key={joinMsg.key} {...focusProps} className={ERROR_BOX} data-join-msg="error">
+        {errorIsi}
       </div>
     );
   })();
+
+  const errorAlert = (
+    <AlertUlang
+      tampil={joinMsg?.kind === "error" && !joinMsg.focus}
+      kunci={joinMsg?.key ?? 0}
+      className={ERROR_BOX}
+      classNameKosong="-mt-3"
+    >
+      <div data-join-msg="error">{errorIsi}</div>
+    </AlertUlang>
+  );
 
   const infoCard = (
     <div className="card flex flex-col gap-3">
@@ -492,11 +517,11 @@ function EventDetail() {
           </dd>
         </div>
         <div className="flex items-center gap-2 text-sm text-slate-700">
-          <dt className="sr-only">Host</dt>
+          <dt className="sr-only">Penyelenggara</dt>
           <dd className="flex min-w-0 items-center gap-2">
             <Avatar name={ev.createdBy?.name} image={ev.createdBy?.image} />
             <span className="truncate font-medium text-slate-900">{hostName}</span>
-            <span className="shrink-0 text-xs text-slate-500">Host</span>
+            <span className="shrink-0 text-xs text-slate-500">Penyelenggara</span>
           </dd>
         </div>
       </dl>
@@ -533,6 +558,7 @@ function EventDetail() {
       </div>
       {actionBlock}
       {messageBlock}
+      {errorAlert}
     </section>
   );
 
@@ -589,16 +615,16 @@ function EventDetail() {
         )}
       </div>
 
-      {/* Satu grid: mobile urut info → aksi → background → peserta; desktop aksi di kolom kanan. */}
+      {/* Satu grid: mobile urut info → aksi → latar belakang → peserta; desktop aksi di kolom kanan. */}
       <div className="grid grid-cols-1 gap-6 md:grid-cols-[minmax(0,1fr)_300px] md:grid-rows-[auto_auto_1fr] md:items-start">
         <div className="min-w-0 md:col-start-1 md:row-start-1">{infoCard}</div>
         <div className="min-w-0 md:sticky md:top-4 md:col-start-2 md:row-start-1 md:row-span-3">{actionCard}</div>
 
         <div className="flex min-w-0 flex-col gap-6 md:col-start-1 md:row-start-2">
           <section className="flex flex-col gap-1">
-            <h2 className="text-sm font-semibold text-slate-900">Background yang dicari</h2>
+            <h2 className="text-sm font-semibold text-slate-900">Latar belakang yang dicari</h2>
             <p className="text-sm text-slate-700 break-words">
-              {ev.desiredBackground || "Terbuka untuk semua background."}
+              {ev.desiredBackground || "Terbuka untuk semua latar belakang."}
             </p>
           </section>
 
@@ -615,7 +641,7 @@ function EventDetail() {
                       <span className="truncate text-sm font-medium text-slate-900">{p.name || MSG.noName}</span>
                       {p.isHost && (
                         <span className="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-xs font-semibold text-sky-800">
-                          Host
+                          Penyelenggara
                         </span>
                       )}
                     </div>

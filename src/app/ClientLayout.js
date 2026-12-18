@@ -1,15 +1,12 @@
 "use client";
 import { SessionProvider } from "next-auth/react";
-import { usePathname } from "next/navigation";
 import Navbar from "@/components/Navbar";
 
-export default function ClientLayout({ children }) {
-  const pathname = usePathname();
-  const showNavbar = !pathname.startsWith("/dashboard");
-
+// Navbar tampil di semua halaman, termasuk /dashboard (D2).
+export default function ClientLayout({ session, children }) {
   return (
-    <SessionProvider>
-      {showNavbar && <Navbar />}
+    <SessionProvider session={session}>
+      <Navbar />
       <div className="container">{children}</div>
     </SessionProvider>
   );

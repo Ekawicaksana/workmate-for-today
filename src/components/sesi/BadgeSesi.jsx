@@ -13,8 +13,21 @@ export const JENIS_BADGE = {
   berlangsung: { nada: "amber", teks: "Sedang berlangsung" },
   penuh: { nada: "slate", teks: "Penuh" },
   host: { nada: "sky", teks: "Sesi kamu" },
-  sudahJoin: { nada: "emerald", teks: "Kamu sudah join ✓" },
+  sudahJoin: { nada: "emerald", teks: "Sudah bergabung ✓" },
 };
+
+// Baris badge di bawah judul kartu (D9): selalu baris sendiri, tidak dirender kalau kosong.
+export function BarisBadge({ jenis = [] }) {
+  const ada = jenis.filter((j) => JENIS_BADGE[j]);
+  if (ada.length === 0) return null;
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {ada.map((j) => (
+        <BadgeSesi key={j} jenis={j} />
+      ))}
+    </div>
+  );
+}
 
 // Status waktu: "selesai" | "berlangsung" | null.
 export function badgeWaktu(sesi, now = new Date()) {
