@@ -20,10 +20,18 @@ const INFO_BOX = "rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sk
 const SUCCESS_BOX =
   "rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800 focus:outline-none";
 const HELP = "text-xs text-slate-500";
+const RING = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-500 focus-visible:ring-offset-2";
+// Sprint 2 Task 4: tombol keluar dan konfirmasi (spek s2-task-4-keluar-sesi §7).
+const LEAVE_BTN = `inline-flex w-full min-h-11 items-center justify-center rounded-xl border border-red-300 bg-white px-4 text-sm font-semibold text-red-700 hover:bg-red-50 ${RING}`;
+const CANCEL_BTN = `inline-flex min-h-11 items-center justify-center rounded-xl border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:cursor-not-allowed disabled:text-slate-400 ${RING} sm:w-auto`;
+const CONFIRM_LEAVE_BTN = `inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-700 aria-disabled:cursor-not-allowed aria-disabled:bg-slate-300 aria-disabled:text-slate-600 ${RING} sm:w-auto`;
 
 const MSG = {
   loadFailed: "Detail sesi gagal dimuat. Periksa koneksi lalu coba lagi.",
   joinFailed: "Gagal bergabung. Periksa koneksi lalu coba lagi.",
+  leaveFailed: "Gagal keluar dari sesi. Periksa koneksi lalu coba lagi.",
+  notJoined: "Kamu sudah tidak terdaftar di sesi ini.",
+  isHost: "Penyelenggara tidak bisa keluar dari sesinya sendiri.",
   alreadyJoined: "Kamu sudah bergabung di sesi ini.",
   noName: "Pengguna Workmate",
 };
@@ -138,6 +146,14 @@ function EventDetail() {
   // D8: jam "Coba lagi" terakhir untuk S3 dan untuk percobaan gabung ke-2 dst.
   const [jamCobaMuat, setJamCobaMuat] = useState(null);
   const joinCount = useRef(0);
+  // Keluar dari sesi: K1 konfirmasi, K2 sedang keluar.
+  const [confirming, setConfirming] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const leavingRef = useRef(false);
+  const leaveCount = useRef(0);
+  const leaveBtnRef = useRef(null);
+  const confirmQRef = useRef(null);
+  const focusLeaveBtn = useRef(false);
 
   const h1Ref = useRef(null);
   const msgRef = useRef(null);
@@ -202,6 +218,15 @@ function EventDetail() {
     if (joinMsg?.focus) msgRef.current?.focus();
   }, [joinMsg]);
 
+  // K1 muncul → fokus ke teks pertanyaan; Batal/Esc → fokus kembali ke tombol "Keluar dari sesi".
+  useEffect(() => {
+    if (confirming) confirmQRef.current?.focus();
+    else if (focusLeaveBtn.current) {
+      focusLeaveBtn.current = false;
+      leaveBtnRef.current?.focus();
+    }
+  }, [confirming]);
+
   useEffect(() => () => clearTimeout(copyTimer.current), []);
   // Judul tab diatur generateMetadata di layout.js (server).
 
@@ -229,9 +254,80 @@ function EventDetail() {
     }
   };
 
-  const showMsg = (msg) => {
+  // Satu slot pesan untuk gabung dan keluar; pesan baru mengganti yang lama.
+  const showMsg = (msg, percobaan = joinCount.current) => {
     msgKey.current += 1;
-    setJoinMsg({ ...msg, key: msgKey.current, jam: joinCount.current > 1 ? new Date() : null });
+    setJoinMsg({ ...msg, key: msgKey.current, jam: percobaan > 1 ? new Date() : null });
+  };
+
+  const openConfirm = () => {
+    leaveCount.current = 0;
+    setJoinMsg(null);
+    setConfirming(true);
+  };
+
+  const cancelConfirm = () => {
+    if (leavingRef.current) return;
+    focusLeaveBtn.current = true;
+    setJoinMsg(null);
+    setConfirming(false);
+  };
+
+  const leave = async () => {
+    if (leavingRef.current) return;
+    leavingRef.current = true;
+    leaveCount.current += 1;
+    const percobaan = leaveCount.current;
+    setLeaving(true);
+    try {
+      let res;
+      try {
+        res = await fetch(`/api/events/${encodeURIComponent(id)}/join`, { method: "DELETE" });
+      } catch {
+        showMsg({ kind: "error", text: MSG.leaveFailed }, percobaan);
+        return;
+      }
+      const body = await res.json().catch(() => ({}));
+
+      if (res.ok) {
+        await load({ silent: true });
+        setConfirming(false);
+        showMsg({ kind: "left", focus: true, atas: true });
+        router.refresh();
+        return;
+      }
+      if (res.status === 401) {
+        showMsg({ kind: "error", text: body.error || "Silakan masuk dulu", login: true }, percobaan);
+        return;
+      }
+      if (res.status === 404) {
+        setConfirming(false);
+        setEvent(null);
+        setStatus("notfound");
+        return;
+      }
+      if (res.status === 400 || res.status === 409) {
+        // Ambil ulang dulu supaya kartu aksi sesuai keadaan terbaru (A1/A2 tanpa tombol/A7).
+        await load({ silent: true });
+        setConfirming(false);
+        if (res.status === 409 || body.code === "NOT_JOINED") {
+          showMsg({ kind: "info", text: MSG.notJoined, focus: true, atas: true });
+        } else {
+          // Konfirmasi hilang, jadi fokus dipindah ke pesan (fokus tidak boleh hilang).
+          const text = body.code === "IS_HOST" ? MSG.isHost : body.error || "Sesi sudah dimulai";
+          showMsg({ kind: "error", text, focus: true });
+        }
+        return;
+      }
+      if (res.status === 503 && body.code === "BUSY") {
+        showMsg({ kind: "error", text: body.error || MSG.leaveFailed }, percobaan);
+        return;
+      }
+      showMsg({ kind: "error", text: MSG.leaveFailed }, percobaan);
+    } finally {
+      leavingRef.current = false;
+      setLeaving(false);
+    }
   };
 
   const join = async () => {
@@ -355,6 +451,8 @@ function EventDetail() {
   const roleBadge = jenisPeran ? <BadgeSesi jenis={jenisPeran} /> : null;
 
   const successShown = joinMsg?.kind === "success";
+  // D2: keluar hanya sebelum sesi dimulai. D6: penyelenggara dapat A1, jadi tidak sampai sini.
+  const bisaKeluar = action === "A2" && !ev.isHost && new Date(ev.date) > new Date();
 
   const actionBlock = (() => {
     switch (action) {
@@ -369,15 +467,76 @@ function EventDetail() {
             <p className={HELP}>Bagikan link halaman ini supaya orang lain bisa bergabung.</p>
           </>
         );
-      case "A2":
+      case "A2": {
+        if (bisaKeluar && confirming) {
+          // K1/K2: konfirmasi dua langkah inline (D1).
+          return (
+            <div
+              role="group"
+              aria-labelledby="konfirmasi-keluar"
+              onKeyDown={(e) => {
+                if (e.key === "Escape") {
+                  e.preventDefault();
+                  cancelConfirm();
+                }
+              }}
+              className="flex flex-col gap-3 rounded-xl border border-red-200 bg-red-50/50 p-4"
+              data-leave="konfirmasi"
+            >
+              <div>
+                <p
+                  id="konfirmasi-keluar"
+                  ref={confirmQRef}
+                  tabIndex={-1}
+                  className="text-sm font-semibold text-slate-900 focus:outline-none"
+                >
+                  Yakin keluar dari sesi ini?
+                </p>
+                <p className="mt-1 text-sm text-slate-700">
+                  Slotmu akan dilepas dan bisa langsung diambil orang lain.
+                  {ev.isFull && " Kalau berubah pikiran, belum tentu masih ada slot."}
+                </p>
+              </div>
+              <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+                <button type="button" onClick={cancelConfirm} disabled={leaving} className={CANCEL_BTN}>
+                  Batal
+                </button>
+                <button
+                  type="button"
+                  onClick={leave}
+                  aria-disabled={leaving ? "true" : undefined}
+                  className={CONFIRM_LEAVE_BTN}
+                >
+                  {leaving ? (
+                    <>
+                      <Spinner /> Keluar…
+                    </>
+                  ) : (
+                    "Ya, keluar"
+                  )}
+                </button>
+              </div>
+            </div>
+          );
+        }
         return (
           <>
             <p className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800">
               Kamu sudah bergabung ✓
             </p>
-            {!successShown && <p className={HELP}>Sampai ketemu di {ev.locationName}!</p>}
+            {bisaKeluar ? (
+              <>
+                <button type="button" ref={leaveBtnRef} onClick={openConfirm} className={LEAVE_BTN}>
+                  Keluar dari sesi
+                </button>
+                <p className={HELP}>Berhalangan? Kamu bisa keluar sebelum sesi dimulai.</p>
+              </>
+            ) : (
+              !ev.hasEnded && !successShown && <p className={HELP}>Sampai ketemu di {ev.locationName}!</p>
+            )}
           </>
         );
+      }
       case "A3":
         return (
           <button type="button" disabled className={PRIMARY_BTN}>
@@ -457,6 +616,15 @@ function EventDetail() {
         <div key={joinMsg.key} {...focusProps} className={SUCCESS_BOX} data-join-msg="success">
           <p className="font-semibold">Kamu berhasil bergabung!</p>
           <p>Namamu sudah masuk daftar peserta.</p>
+        </div>
+      );
+    }
+    if (joinMsg.kind === "left") {
+      // K3: info biru (bukan hijau), menerima fokus.
+      return (
+        <div key={joinMsg.key} {...focusProps} className={INFO_BOX} data-join-msg="left">
+          <p className="font-semibold">Kamu sudah keluar dari sesi ini.</p>
+          <p>Slotmu sudah dilepas. Berubah pikiran? Kamu bisa gabung lagi selama masih ada slot.</p>
         </div>
       );
     }
@@ -556,8 +724,10 @@ function EventDetail() {
           style={{ width: `${pct}%` }}
         />
       </div>
+      {/* K3/K5c: pesan di atas tombol Gabung Sesi; pesan lain di bawah tombol. */}
+      {joinMsg?.atas && messageBlock}
       {actionBlock}
-      {messageBlock}
+      {!joinMsg?.atas && messageBlock}
       {errorAlert}
     </section>
   );

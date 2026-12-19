@@ -17,6 +17,9 @@ const NOT_FOUND = () => new JoinError(404, "Sesi tidak ditemukan", "NOT_FOUND");
 const STARTED = () => new JoinError(400, "Sesi sudah dimulai", "STARTED");
 const ALREADY_JOINED = () => new JoinError(409, "Kamu sudah bergabung di sesi ini", "ALREADY_JOINED");
 const FULL = () => new JoinError(409, "Kuota sesi sudah penuh", "FULL");
+const IS_HOST = () =>
+  new JoinError(400, "Penyelenggara tidak bisa keluar dari sesinya sendiri", "IS_HOST");
+const NOT_JOINED = () => new JoinError(409, "Kamu belum bergabung di sesi ini", "NOT_JOINED");
 
 // Kode Prisma/SQLite saat database sedang dikunci request lain.
 const LOCK_CODES = new Set(["P2034", "P2028", "P1008"]);
@@ -56,19 +59,35 @@ async function joinOnce(eventId, userId) {
   );
 }
 
-// POST /api/events/[id]/join — wajib login. User hanya dari session.
-export async function POST(_req, { params }) {
-  const user = await getCurrentUser();
-  if (!user) {
-    return NextResponse.json({ error: "Silakan login dulu" }, { status: 401 });
-  }
-  const { id } = await params;
-  const eventId = String(id);
+// Keluar: hapus baris Participation (bukan tandai "keluar") supaya unique
+// eventId+userId tidak menghalangi gabung lagi. deleteMany atomik: dua request
+// keluar bersamaan → hanya satu yang menghapus, yang lain 409.
+async function leaveOnce(eventId, userId) {
+  return prisma.$transaction(
+    async (tx) => {
+      const event = await tx.event.findUnique({
+        where: { id: eventId },
+        select: { id: true, date: true, createdById: true },
+      });
+      if (!event) throw NOT_FOUND();
+      if (event.date.getTime() <= Date.now()) throw STARTED();
+      if (event.createdById === userId) throw IS_HOST();
 
+      const { count } = await tx.participation.deleteMany({ where: { eventId, userId } });
+      if (count === 0) throw NOT_JOINED();
+
+      return tx.participation.count({ where: { eventId } });
+    },
+    { maxWait: 5000, timeout: 10000 }
+  );
+}
+
+// Jalankan fn dengan retry saat DB terkunci; JoinError → respons { error, code }.
+async function runWithRetry(label, fn, okStatus) {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      const participantCount = await joinOnce(eventId, user.id);
-      return NextResponse.json({ ok: true, participantCount }, { status: 201 });
+      const participantCount = await fn();
+      return NextResponse.json({ ok: true, participantCount }, { status: okStatus });
     } catch (err) {
       if (err instanceof JoinError) {
         return NextResponse.json(err.body, { status: err.status });
@@ -85,14 +104,37 @@ export async function POST(_req, { params }) {
           await new Promise((r) => setTimeout(r, 50 * attempt + Math.random() * 50));
           continue;
         }
-        console.warn("POST join: database sibuk setelah retry:", err?.code || err?.message);
+        console.warn(`${label}: database sibuk setelah retry:`, err?.code || err?.message);
         return NextResponse.json(
           { error: "Server sedang sibuk, coba lagi sebentar", code: "BUSY" },
           { status: 503 }
         );
       }
-      console.error("POST /api/events/[id]/join gagal:", err);
+      console.error(`${label} gagal:`, err);
       return NextResponse.json({ error: "Terjadi kesalahan di server" }, { status: 500 });
     }
   }
+}
+
+// POST /api/events/[id]/join — wajib login. User hanya dari session.
+export async function POST(_req, { params }) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Silakan login dulu" }, { status: 401 });
+  }
+  const { id } = await params;
+  const eventId = String(id);
+
+  return runWithRetry("POST /api/events/[id]/join", () => joinOnce(eventId, user.id), 201);
+}
+
+// DELETE /api/events/[id]/join — wajib login. Keluar dari sesi sebelum mulai.
+export async function DELETE(_req, { params }) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Silakan login dulu" }, { status: 401 });
+  }
+  const { id } = await params;
+  const eventId = String(id);
+  return runWithRetry("DELETE /api/events/[id]/join", () => leaveOnce(eventId, user.id), 200);
 }
